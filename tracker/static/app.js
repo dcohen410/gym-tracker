@@ -229,7 +229,26 @@
   }
   $$("[data-sum]").forEach((row) => row.addEventListener("click", () => go(Number(row.dataset.sum), "auto")));
 
-  $("[data-open-list]").addEventListener("click", () => sheet.showModal());
+  const cog = $("[data-cog]"), options = $("#list-options");
+  const change = (open) => { options.hidden = !open; cog.setAttribute("aria-expanded", open); };
+  const openList = () => { change(false); sheet.showModal(); };
+  cog.addEventListener("click", () => change(options.hidden));
+  $("[data-open-list]").addEventListener("click", openList);
+
+  // Pull down for the list, from the top of an exercise so it doesn't get in the way of scrolling.
+  let pull = null;
+  [$(".work-head"), slides].forEach((area) => {
+    area.addEventListener("touchstart", (e) => {
+      const finger = e.touches[0];
+      pull = e.touches.length === 1 && all[at].scrollTop <= 0 ? { x: finger.clientX, y: finger.clientY } : null;
+    }, { passive: true });
+    area.addEventListener("touchend", (e) => {
+      const finger = e.changedTouches[0], down = pull ? finger.clientY - pull.y : 0;
+      if (down > 70 && down > 2 * Math.abs(finger.clientX - pull.x) && !sheet.open) openList();
+      pull = null;
+    }, { passive: true });
+    area.addEventListener("touchcancel", () => { pull = null; }, { passive: true });
+  });
   $("[data-close]").addEventListener("click", () => sheet.close());
   sheet.addEventListener("click", (e) => {
     const to = e.target.closest("[data-go]");
