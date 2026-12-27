@@ -5,6 +5,7 @@ only, DEV_LOGIN=1 skips it.
 """
 import hashlib
 import hmac
+import re
 import threading
 import time
 from datetime import timedelta
@@ -44,7 +45,8 @@ def _locked(address: str) -> bool:
 
 
 def _safe_next(target: str | None) -> str:
-    if target and target.startswith("/") and not target.startswith("//") and "\\" not in target:
+    """Only the tracker's own pages. Browsers drop tabs and new lines from an address, so "/<tab>/evil.example" is another site."""
+    if target and re.fullmatch(r"/(?!/)[^\\\x00-\x20\x7f]*", target):
         return target
     return url_for("pages.home")
 

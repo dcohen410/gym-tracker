@@ -34,14 +34,16 @@ def _found(db, model, row_id, what: str):
     return row
 
 
-def _date(text: str | None) -> date | None:
-    if text is None:
-        return None
+def _day(text: str | None) -> date | None:
     try:
-        day = date.fromisoformat(text)
+        return date.fromisoformat(text) if text else None
     except ValueError:
         raise Problem("The date must look like 2027-03-31.") from None
-    if day > training.today():
+
+
+def _past_day(text: str | None) -> date | None:
+    day = _day(text)
+    if day and day > training.today():
         raise Problem("The date can't be in the future.")
     return day
 
@@ -119,14 +121,15 @@ def update_exercise(db, args):
 
 def delete_exercise(db, args):
     e = _found(db, Exercise, args["exercise_id"], "exercise")
+    saved = training.saved_with(db, e)
     training.delete_exercise(db, e)
-    return {"deleted": e.name}
+    return {"deleted": e.name, "taken_out_of": saved}
 
 
 def list_workouts(db, args):
     found = training.finished(db)
-    since, until = args.get("from_date"), args.get("to_date")
-    found = [w for w in found if (not since or w.date.isoformat() >= since) and (not until or w.date.isoformat() <= until)]
+    since, until = _day(args.get("from_date")), _day(args.get("to_date"))
+    found = [w for w in found if (not since or w.date >= since) and (not until or w.date <= until)]
     under_way = training.active(db)
     return {"under_way": _workout(under_way) if under_way else None, "finished_count": len(found),
             "finished": [_workout(w) for w in found[:max(1, args.get("limit", 20))]]}
@@ -157,7 +160,10 @@ def start_workout(db, args):
         focus = focus or before.focus
         targets = {e.exercise_id: e.target for e in before.entries}
         targets.update(saved.targets if saved else {})
-    return _workout(training.start(db, ids, focus, _date(args.get("date")), saved, {**targets, **_targets(args)}))
+    given = _targets(args)
+    if set(given) - set(ids):
+        raise Problem("There's a target for an exercise that isn't in the workout.")
+    return _workout(training.start(db, ids, focus, _past_day(args.get("date")), saved, {**targets, **given}))
 
 
 def add_workout_exercises(db, args):
@@ -304,37 +310,37 @@ WORDS = {"string": "text", "integer": "a whole number", "number": "a number", "b
          "array": "a list", "object": "an object", "null": "null"}
 
 
-def _fits(value, prop: dict) -> bool:
-    types = prop.get("type", [])
-    types = [types] if isinstance(types, str) else types
-    if types and not any(isinstance(value, JSON_TYPES[t]) and not (isinstance(value, bool) and t in ("integer", "number"))
-                         for t in types):
-        return False
-    if "enum" in prop and value not in prop["enum"]:
-        return False
+def _is(value, kind: str) -> bool:
+    if isinstance(value, bool):
+        return kind == "boolean"
+    if kind == "integer" and isinstance(value, int) and abs(value) >= 2 ** 63:
+        return False   # more than the database can look up
+    return isinstance(value, JSON_TYPES[kind])
+
+
+def _check(value, schema: dict, name: str = "arguments") -> None:
+    """Wrong types, however deep, become a plain message rather than a crash, and "false" is never taken as true."""
+    kinds = [schema["type"]] if isinstance(schema["type"], str) else schema["type"]
+    if "enum" in schema and value not in schema["enum"]:
+        raise Problem(f"{name} must be one of {', '.join('null' if v is None else str(v) for v in schema['enum'])}.")
+    if not any(_is(value, kind) for kind in kinds):
+        raise Problem(f"{name} must be {' or '.join(WORDS[kind] for kind in kinds)}.")
     if isinstance(value, list):
-        return len(value) <= prop.get("maxItems", 500) and all(_fits(v, prop.get("items", {})) for v in value)
-    return True
-
-
-def _check_args(schema: dict, args: dict) -> None:
-    """Wrong types become a plain message rather than a crash, and "false" is never taken as true."""
-    props = schema["properties"]
-    unknown = sorted(set(args) - set(props))
-    if unknown:
-        raise Problem(f"This tool doesn't take {', '.join(unknown)}.")
-    for name in schema["required"]:
-        if args.get(name) is None and "null" not in (props[name].get("type") or []):
-            raise Problem(f"{name} is needed.")
-    for name, value in args.items():
-        if not _fits(value, props[name]):
-            prop = props[name]
-            if "enum" in prop:
-                want = "one of " + ", ".join("null" if v is None else str(v) for v in prop["enum"])
-            else:
-                types = [prop["type"]] if isinstance(prop["type"], str) else prop["type"]
-                want = " or ".join(WORDS[t] for t in types)
-            raise Problem(f"{name} must be {want}.")
+        most = schema.get("maxItems", 500)
+        if len(value) > most:
+            raise Problem(f"{name} can have {most} at most.")
+        for item in value:
+            _check(item, schema["items"], f"Everything in {name}")
+    if isinstance(value, dict):
+        props = schema["properties"]
+        unknown = sorted(set(value) - set(props))
+        if unknown:
+            raise Problem(f"This tool doesn't take {', '.join(unknown)}.")
+        for key in schema["required"]:
+            if value.get(key) is None and "null" not in props[key]["type"]:
+                raise Problem(f"{key} is needed.")
+        for key, inside in value.items():
+            _check(inside, props[key], key)
 
 
 def _schema(props: dict | None = None, required=()) -> dict:
@@ -375,7 +381,7 @@ TOOLS = {
         required=("exercise_id",)),
         "Renames an exercise, replaces its muscle groups, sets its weight increment or note, or puts it on the Records page. Only what's given changes."),
     "delete_exercise": (delete_exercise, DELETE, _schema({"exercise_id": ID}, required=("exercise_id",)),
-        "Takes an exercise off the list. Past workouts keep it. Check with the person first."),
+        "Takes an exercise off the list, and out of any saved workouts. Past workouts keep it. Check with the person first."),
     "list_workouts": (list_workouts, READ, _schema({
         "from_date": DAY, "to_date": DAY, "limit": {"type": "integer", "minimum": 1, "maximum": 500,
                                                     "description": "Default 20."}}),
@@ -501,7 +507,7 @@ def endpoint():
         if not isinstance(args, dict):
             return _reply(msg_id, error={"code": -32602, "message": "arguments must be an object."})
         try:
-            _check_args(tool[2], args)
+            _check(args, tool[2])
             data = tool[0](get_db(), args)
             get_db().commit()
         except Problem as e:

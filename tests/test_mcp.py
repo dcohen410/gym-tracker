@@ -1,6 +1,7 @@
 import json
 
 from tracker import training
+from tracker.mcp import TOOLS
 
 from .conftest import TOKEN
 
@@ -54,6 +55,33 @@ def test_the_whole_app_through_mcp(client):
     assert call(client, "get_stats")["workouts"]["all_time"] == 1
     call(client, "delete_exercise", exercise_id=squat)
     assert len(call(client, "list_exercises")["exercises"]) == 2
+
+
+def test_what_claude_sends_is_checked_all_the_way_down(client, gym):
+    add = lambda **x: call(client, "add_exercises", exercises=[{"name": "Row", "muscle_groups": ["Back"], **x}])
+    assert add(muscle_groups="Back") == "muscle_groups must be a list."   # not B, a, c and k
+    assert add(muscle_groups=[5]) == "Everything in muscle_groups must be text."
+    assert add(name=5) == "name must be text." and "doesn't take increment" in add(increment=5)
+    assert call(client, "add_exercises", exercises=[{"name": "Row"}]) == "muscle_groups is needed."
+    assert "exercise_ids can have 100" in call(client, "start_workout", exercise_ids=[1] * 101)
+    assert "must look like" in call(client, "list_workouts", from_date="last week")
+    assert "must be a whole number" in call(client, "get_workout", workout_id=10 ** 30)
+    assert "isn't in the workout" in call(client, "start_workout", exercise_ids=[gym["Fly"].id],
+                                          targets=[{"exercise_id": gym["Squat"].id, "sets": 3, "reps_from": 5}])
+    assert "Row" not in str(call(client, "list_exercises")) and call(client, "list_workouts", to_date="2999-01-01")["under_way"] is None
+
+
+def test_every_tool_says_what_it_takes():
+    def look(schema):
+        assert schema["type"]
+        if schema["type"] == "array":
+            look(schema["items"])
+        if schema["type"] == "object":
+            assert set(schema["required"]) <= set(schema["properties"])
+            for prop in schema["properties"].values():
+                look(prop)
+    for _, _, schema, _ in TOOLS.values():
+        look(schema)
 
 
 def test_mistakes_are_explained_and_change_nothing(client, gym):
