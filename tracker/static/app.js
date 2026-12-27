@@ -169,35 +169,22 @@
   const rest = $("[data-rest]");
   if (rest) {
     const left = $("[data-rest-left]"), say = $("[data-rest-say]");
-    let end = Number(store.get("rest")) || 0, rung = false, sound = null, awake = null, ticking = null;
+    let end = Number(store.get("rest")) || 0, awake = null, ticking = null;
     const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     const sleep = () => { awake?.release().catch(() => {}); awake = null; };
     const stop = () => { end = 0; store.drop("rest"); clearInterval(ticking); ticking = null; sleep(); draw(); };
-    function ring() {
-      rung = true;
-      say.textContent = "Rest done";
-      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-      if (sound) [0, 0.25].forEach((wait) => {
-        const beep = sound.createOscillator(), volume = sound.createGain(), at = sound.currentTime + wait;
-        beep.frequency.value = 880;
-        volume.gain.setValueAtTime(0.25, at);
-        volume.gain.exponentialRampToValueAtTime(0.001, at + 0.2);
-        beep.connect(volume).connect(sound.destination);
-        beep.start(at);
-        beep.stop(at + 0.2);
-      });
-    }
     function draw() {
       const seconds = Math.ceil((end - Date.now()) / 1000), over = end > 0 && seconds <= 0;
-      if (over && seconds < -10) { stop(); return; }
+      if (over && seconds < -3600) { stop(); return; }   // left over from an earlier workout
       $("[data-rest-choose]").hidden = end > 0;
-      $("[data-rest-on]").hidden = !end;
+      $("[data-rest-on]").hidden = !end || over;
+      $("[data-rest-done]").hidden = !over;
       rest.classList.toggle("over", over);
-      left.textContent = over ? "Rest done" : end ? clock(seconds) : "";
-      if (over && !rung) { ring(); sleep(); }
+      left.textContent = end && !over ? clock(seconds) : "";
+      if (over && !say.textContent) say.textContent = "Rest done";
+      if (seconds < -120) sleep();   // long enough to see it flash, without running the battery down
     }
     function run() {
-      rung = false;
       say.textContent = "";
       store.set("rest", end);
       clearInterval(ticking);
@@ -208,13 +195,13 @@
       const button = e.target.closest("button");
       if (!button) return;
       if ("restStop" in button.dataset) { stop(); return; }
-      // Sound and keeping the screen on both have to begin with a tap.
-      try { sound = sound || new (window.AudioContext || window.webkitAudioContext)(); sound.resume(); } catch (err) { /* no sound here */ }
+      // Keeping the screen on has to begin with a tap.
       if (!awake && navigator.wakeLock) navigator.wakeLock.request("screen").then((lock) => { if (end > Date.now()) awake = lock; else lock.release(); }).catch(() => {});
       end = "restMore" in button.dataset ? Math.max(end, Date.now()) + 30000 : Date.now() + button.dataset.seconds * 1000;
       run();
     });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { awake = null; if (end) draw(); } });
+    if (finish) finish.addEventListener("submit", () => store.drop("rest"));
     if (end) run();
   }
 

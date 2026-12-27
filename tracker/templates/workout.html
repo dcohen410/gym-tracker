@@ -62,6 +62,7 @@
 <section class="rest" data-rest aria-label="Rest timer">
   <div data-rest-choose><span>Rest</span>{% for s in rest %}<button type="button" data-seconds="{{ s }}" aria-label="Rest for {{ s|clock }}">{{ s|clock }}</button>{% endfor %}</div>
   <div data-rest-on hidden><strong role="timer" data-rest-left></strong><button type="button" data-rest-more>+30 s</button><button type="button" data-rest-stop>Stop</button></div>
+  <button type="button" class="rest-done" data-rest-done data-rest-stop hidden>Rest done <small>Tap to clear</small></button>
   <p class="visually-hidden" data-rest-say role="status"></p>
 </section>
 {% endif %}

@@ -178,8 +178,10 @@ button { cursor: pointer; touch-action: manipulation; }
 .rest span { font-weight: 600; }
 .rest button { flex: 1; min-height: 44px; border: 0; border-radius: 22px; background: var(--floor); font-weight: 700; font-variant-numeric: tabular-nums; }
 .rest strong { flex: 1.4; font: 800 24px/1.2 var(--round); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.rest.over { background: var(--blue); }
-.rest.over strong { color: #fff; }
+.rest.over { padding: 0; }
+.rest .rest-done { display: block; width: 100%; min-height: 58px; padding: 6px var(--gutter) calc(env(safe-area-inset-bottom) + 8px); border-radius: 0; background: var(--blue); color: #fff; font: 800 24px/1.2 var(--round); animation: flash 1s step-end infinite; }
+.rest-done small { margin-left: 8px; font: 600 15px/1.2 system-ui, sans-serif; }
+@keyframes flash { 50% { background: var(--action); color: var(--on-action); } }
 .slide .next { position: sticky; bottom: 0; flex-shrink: 0; }
 .slides:has(+ .rest) .slide { padding-bottom: 12px; }
 .ranges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
@@ -256,5 +258,5 @@ h2 + .muted { margin-top: 0; }
   .one-rep summary { min-height: 44px; }
   .saving { min-height: 22px; margin-bottom: 4px; padding-top: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .beaten { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .beaten, .rest .rest-done { animation: none; } }
 @media (forced-colors: active) { .grid td > .on, .plate { forced-color-adjust: none; } }
