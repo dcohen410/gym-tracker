@@ -5,7 +5,7 @@
     <label data-groups="{{ e.areas|tojson|forceescape }}" {{ 'data-keep' if keep }}>
       <input type="checkbox" name="exercise" value="{{ e.id }}" {{ 'checked' if e.id in picked }} {{ 'disabled' if locked and e.id in locked }}>
       <span class="check">{{ ui.icon('tick') }}</span><span class="grow">{{ e.name }}</span>
-      {% if locked and e.id in locked %}<span class="muted">Logged</span>{% endif %}
+      {% if locked and e.id in locked %}<span class="muted">Logged</span><input type="hidden" name="exercise" value="{{ e.id }}">{% endif %}
     </label>
 {% endmacro %}
 {% block content %}
@@ -18,7 +18,7 @@
   {% if shown %}
   <fieldset class="picks">
     <legend>Exercises</legend>
-    {% for e in shown %}{% if locked is none %}<div class="movable">{{ choice(e, True) }}<button type="button" data-move aria-label="Move {{ e.name }}. Drag it, or press the up and down arrows">{{ ui.icon('move') }}</button></div>{% else %}{{ choice(e, True) }}{% endif %}{% endfor %}
+    {% for e in shown %}<div class="movable">{{ choice(e, True) }}<button type="button" data-move aria-label="Move {{ e.name }}. Drag it, or press the up and down arrows">{{ ui.icon('move') }}</button></div>{% endfor %}
     <p class="visually-hidden" data-moved role="status"></p>
   </fieldset>
   <h2>Add more</h2>

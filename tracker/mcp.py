@@ -159,6 +159,14 @@ def add_workout_exercises(db, args):
     return _workout(w)
 
 
+def order_workout_exercises(db, args):
+    w = _which(db, args)
+    if sorted(args["exercise_ids"]) != sorted(e.exercise_id for e in w.entries):
+        raise Problem("Give every exercise in the workout once, in the order wanted.")
+    training.put_in_order(db, w, args["exercise_ids"])
+    return _workout(w)
+
+
 def remove_workout_exercise(db, args):
     w = _which(db, args)
     if len(w.entries) == 1:
@@ -385,6 +393,9 @@ TOOLS = {
     "add_workout_exercises": (add_workout_exercises, SAME_AGAIN, _schema({"workout_id": WORKOUT, "exercise_ids": IDS},
                                                                          required=("exercise_ids",)),
         "Adds exercises to a workout."),
+    "order_workout_exercises": (order_workout_exercises, SAME_AGAIN, _schema({"workout_id": WORKOUT, "exercise_ids": IDS},
+                                                                             required=("exercise_ids",)),
+        "Changes the order of a workout's exercises. Give all of them, in the new order. What's logged is kept."),
     "remove_workout_exercise": (remove_workout_exercise, DELETE, _schema({"workout_id": WORKOUT, "exercise_id": ID},
                                                                          required=("exercise_id",)),
         "Takes an exercise out of a workout, with anything logged for it."),

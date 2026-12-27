@@ -167,7 +167,7 @@
   if (!slides) return;
   const all = $$(".slide", slides), sheet = $("[data-list]"), csrf = $("meta[name=csrf]").content;
   const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-  const last = "at:" + location.pathname, finish = $("[data-finish]");
+  const last = "on:" + location.pathname, finish = $("[data-finish]");
   let at = 0;
 
   // Storage can be off (a private window). The page still saves, it just can't hold on to anything offline.
@@ -182,7 +182,7 @@
     $("[data-position]").textContent = `${i + 1} of ${all.length}`;
     $$("[data-go]").forEach((b, n) => (n === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
     all.forEach((s, n) => { s.inert = n !== i; });
-    store.set(last, i);
+    store.set(last, all[i].dataset.entry);
   }
   function go(i, behavior = smooth) {
     slides.scrollTo({ left: i * slides.clientWidth, behavior });
@@ -394,7 +394,7 @@
     return finish.submit();
   });
 
-  const resume = Number(store.get(last));   // back to the exercise it was left on
+  const resume = all.findIndex((s) => s.dataset.entry === store.get(last));   // back to the exercise it was left on
   mark(0);
-  if (resume > 0 && resume < all.length) go(resume, "auto");
+  if (resume > 0) go(resume, "auto");
 })();

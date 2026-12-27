@@ -245,6 +245,15 @@ def add_exercises(db, workout: Workout, exercise_ids) -> None:
     db.flush()
 
 
+def put_in_order(db, workout: Workout, exercise_ids) -> None:
+    """Puts a workout's exercises in this order. Any left out stay as they were, at the start."""
+    place = {ex_id: n for n, ex_id in enumerate(exercise_ids)}
+    for n, entry in enumerate(sorted(workout.entries, key=lambda e: place.get(e.exercise_id, -1))):
+        entry.sort = n
+    db.flush()
+    db.expire(workout, ["entries"])
+
+
 def _weight(value, what: str) -> float | None:
     if value is None:
         return None

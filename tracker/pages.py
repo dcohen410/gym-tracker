@@ -152,6 +152,7 @@ def workout_exercises(workout_id):
             training.add_exercises(db, workout, wanted)
             if not workout.entries:
                 raise Problem("Choose at least one exercise.")
+            training.put_in_order(db, workout, wanted)
             db.commit()
             return redirect(url_for("pages.workout", workout_id=workout.id))
         except Problem as e:

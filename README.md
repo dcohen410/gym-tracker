@@ -44,7 +44,7 @@ A workout from start to finish, with made-up numbers.
 - **Know what to beat.** Your best and last time's weight sit right on the button for each rep range.
 - **Rest timer.** Two preset rests that you choose. The bar flashes when time's up, and your phone can show an alert
   if it's locked or you're in another app.
-- **Saved workouts.** Load one, or repeat any of your last 20. Drag to reorder, and skip or add exercises on the day.
+- **Saved workouts.** Load one, or repeat any of your last 20. Drag to reorder, and skip or add exercises, even mid-workout.
 - **Notes that stick.** "Seat 4, narrow grip" shows up every time you do that exercise.
 - **Progress.** Personal bests, a weight graph for every exercise, and how consistent you've been.
 - **Works in a dead spot.** Lose signal mid-workout and it keeps logging, then catches up.

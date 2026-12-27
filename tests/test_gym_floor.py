@@ -69,3 +69,22 @@ def test_dark_light_and_auto(client, gym, db):
     client.post("/appearance", data={"theme": "pink"})
     assert training.theme(db) == "dark" and 'data-theme="dark"' in client.get("/nowhere").text
     assert call(client, "set_appearance", theme="light") == {"theme": "light"}
+
+
+def test_reordering_a_workout_under_way(client, gym, db):
+    fly, squat, bench = gym["Fly"].id, gym["Squat"].id, gym["Bench press"].id
+    w = training.start(db, [fly, squat])
+    training.log(db, w.entries[0], "low", 3, 20, None)
+    db.commit()
+    names = lambda: db.expire_all() or [e.exercise.name for e in w.entries]
+    page = client.get(f"/workout/{w.id}/exercises").text
+    assert page.count("data-move ") == 2 and f'type="hidden" name="exercise" value="{fly}"' in page   # logged ones can move, not go
+    client.post(f"/workout/{w.id}/exercises", data={"exercise": [bench, squat, fly]})
+    assert names() == ["Bench press", "Squat", "Fly"] and w.entries[2].weight == 20
+    assert [e["name"] for e in call(client, "order_workout_exercises", exercise_ids=[fly, bench, squat])["exercises"]] == ["Fly", "Bench press", "Squat"]
+    assert names() == ["Fly", "Bench press", "Squat"] and w.entries[0].weight == 20
+    call(client, "remove_workout_exercise", exercise_id=bench)
+    call(client, "add_workout_exercises", exercise_ids=[bench])
+    assert names() == ["Fly", "Squat", "Bench press"]
+    assert "Give every exercise" in str(client.post("/mcp", headers={"Authorization": "Bearer " + "t" * 40}, json={
+        "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "order_workout_exercises", "arguments": {"exercise_ids": [fly]}}}).json)
