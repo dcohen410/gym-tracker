@@ -11,7 +11,7 @@ Your phone, your server, your data. One container, one SQLite file.
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-1757b8)](LICENSE)
 ![Self-hosted](https://img.shields.io/badge/self--hosted-Docker-c8202f)
 
-<img src="docs/images/screens.webp" alt="Four screens: the workout list, logging a bench press, the weight graph, and logging in the light look">
+<img src="docs/images/screens.webp" alt="Four screens: logging a bench press with its target, editing a workout's sets and reps, the weight graph, and logging in the light look">
 
 </div>
 
@@ -31,7 +31,7 @@ Feel free to fork it and make it your own, or
 
 <div align="center">
 
-<img src="docs/images/demo.webp" width="300" alt="A 20-second demo: starting a saved workout, logging bench press and overhead press with a rest timer, then the summary with two new bests and the weight graph">
+<img src="docs/images/demo.webp" width="300" alt="A 20-second demo: starting a saved workout, swiping between bench press and overhead press to log them with a rest timer running, then the summary, two new bests and the weight graph">
 
 A workout from start to finish, with made-up numbers.
 
@@ -39,13 +39,15 @@ A workout from start to finish, with made-up numbers.
 
 ## What it does
 
-- **Log with big buttons.** Swipe from exercise to exercise. Pick high (13+), medium (6–12) or low (1–5) reps, tap in your
-  top weight, and you're done.
+- **Log with big buttons.** Pick high (13+), medium (6–12) or low (1–5) reps, tap in your top weight (0 for body weight),
+  and swipe to the next exercise. Pull down to jump to any of them.
 - **Know what to beat.** Your best and last time's weight sit right on the button for each rep range.
 - **Rest timer.** Two preset rests that you choose. The bar flashes when time's up, and your phone can show an alert
   if it's locked or you're in another app.
 - **Plan it once.** Give each exercise a target, like 3 × 8–10. It shows while you train and picks the rep range for you.
+  **Edit workouts** has a workout's exercises, order, sets and reps all on one page.
 - **Saved workouts.** Load one, or repeat any of your last 20. Drag to reorder, and skip or add exercises, even mid-workout.
+- **See it before you finish.** A summary shows what you've logged and what you've missed, then what's a new best.
 - **Notes that stick.** "Seat 4, narrow grip" shows up every time you do that exercise.
 - **Progress.** Personal bests, a weight graph for every exercise, and how consistent you've been.
 - **Works in a dead spot.** Lose signal mid-workout and it keeps logging, then catches up.
@@ -156,11 +158,12 @@ computer, and what it makes is there in the app, ready to use.
 **Set up your whole gym in one go.** Give Claude a list of the equipment at your gym and tell it your goals:
 
 > Here's all the equipment at my gym: *(paste your list)*. Add every exercise I can do with it, with the right muscle
-> groups. Then make me saved workouts for three days a week. My goal is to build strength, and I have 45 minutes each time.
+> groups. Then make me saved workouts for three days a week, with sets and reps to aim for. My goal is to
+> build strength, and I have 45 minutes each time.
 
 **Make a workout quickly.** No scrolling and ticking:
 
-> Make a push day with bench, overhead press, cable fly and tricep pushdowns, and save it.
+> Make a push day with bench, overhead press, cable fly and tricep pushdowns, give each one sets and reps, and save it.
 
 > I've only got 30 minutes and the squat rack's taken. Start me a leg workout without it.
 
