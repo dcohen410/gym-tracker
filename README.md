@@ -38,7 +38,8 @@ Feel free to fork it and make it your own, or
 - **Progress.** Personal bests, a weight graph for every exercise, and how consistent you've been.
 - **Works in a dead spot.** Lose signal mid-workout and it keeps logging, then catches up.
 - **Dark, light or auto,** and it installs to your home screen like an app.
-- **Talks to Claude.** The built-in MCP server lets you say "log 4 sets of bench at 80" or "how's my squat going?"
+- **Talks to Claude.** Give it your gym's equipment and your goals, and it can build your exercises and workouts.
+  [See what else it can do](#connect-claude-optional).
 - **Yours to take.** Download everything as a spreadsheet whenever you like.
 
 It's made for one person per install, weighs in kilograms, and logs each exercise once per workout (sets and top
@@ -135,6 +136,38 @@ On an iPhone, open the address in Safari and choose Share › **Add to Home Scre
 **Add to Home screen**.
 
 ## Connect Claude (optional)
+
+The app stays simple because Claude can do the fiddly parts. Once it's connected, Claude can see your exercises,
+workouts, records and trends, and do almost anything you can do in the app. Ask in plain words, from your phone or
+computer, and what it makes is there in the app, ready to use.
+
+**Set up your whole gym in one go.** Give Claude a list of the equipment at your gym and tell it your goals:
+
+> Here's all the equipment at my gym: *(paste your list)*. Add every exercise I can do with it, with the right muscle
+> groups. Then make me saved workouts for three days a week. My goal is to build strength, and I have 45 minutes each time.
+
+**Make a workout quickly.** No scrolling and ticking:
+
+> Make a push day with bench, overhead press, cable fly and tricep pushdowns, and save it.
+
+> I've only got 30 minutes and the squat rack's taken. Start me a leg workout without it.
+
+**Research new workouts and approaches.** Claude can look into it, then turn the answer into something you can do:
+
+> My bench has been stuck for a month. Look at my history, research ways to get past a plateau, and suggest what to change.
+
+> Compare push/pull/legs with an upper/lower split for someone training four days a week. Save the one that suits me best.
+
+**Ask about your progress,** or catch up on logging:
+
+> How has my squat changed over the last three months, and which muscle groups am I neglecting?
+
+> Log yesterday's workout: bench, 4 sets, low reps, 80 kg. Then 10 minutes on the rower.
+
+It works through the tracker's built-in [MCP](https://modelcontextprotocol.io) server. You can check or change anything
+Claude makes in the app.
+
+### How to connect it
 
 - **Claude on the web and phone:** add a custom connector with the address `https://gym.example.com/mcp` and press
   Connect. Sign in to the tracker and press Allow. You can disconnect it in the app under Extra › Claude.
