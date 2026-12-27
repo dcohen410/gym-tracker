@@ -27,6 +27,16 @@ it myself.
 Feel free to fork it and make it your own, or
 [suggest any changes](https://github.com/dcohen410/gym-tracker/issues/new) you think everyone might like to have.
 
+## See it in action
+
+<div align="center">
+
+<img src="docs/images/demo.webp" width="300" alt="A 20-second demo: starting a saved workout, logging bench press and overhead press with a rest timer, then the summary with two new bests and the weight graph">
+
+A workout from start to finish, with made-up numbers.
+
+</div>
+
 ## What it does
 
 - **Log with big buttons.** Swipe from exercise to exercise. Pick high, medium or low reps, tap in your sets and
