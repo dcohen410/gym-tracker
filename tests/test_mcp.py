@@ -38,7 +38,7 @@ def test_the_whole_app_through_mcp(client):
     assert w["focus"] == "Chest" and w["date"] == "2026-01-05"
     call(client, "add_workout_exercises", exercise_ids=[squat, fly])
     call(client, "remove_workout_exercise", exercise_id=fly)
-    call(client, "log_exercise", exercise_id=bench, rep_range="low", sets=5, max_weight_kg=100)
+    call(client, "log_exercise", exercise_id=bench, rep_range="low", max_weight_kg=100)
     call(client, "log_exercise", exercise_id=bench, one_rep_max_kg=120)
     assert [e["name"] for e in call(client, "finish_workout")["exercises"]] == ["Barbell bench"]
     assert call(client, "get_records")["records"][0] | {"low_reps_kg": 100, "one_rep_max_kg": 120} == \
@@ -46,7 +46,7 @@ def test_the_whole_app_through_mcp(client):
 
     again = call(client, "start_workout", repeat_workout_id=w["workout_id"])
     assert again["focus"] == "Chest" and again["date"] == training.today().isoformat()
-    assert call(client, "log_exercise", exercise_id=bench, sets=3, max_weight_kg=105)["new_personal_best"] is True
+    assert call(client, "log_exercise", exercise_id=bench, max_weight_kg=105)["new_personal_best"] is True
     assert call(client, "get_workout")["exercises"][0]["personal_bests"]["low_reps_kg"] == 105
     call(client, "update_workout", focus=["Legs"])
     assert call(client, "list_workouts")["under_way"]["focus"] == "Legs"

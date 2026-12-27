@@ -98,12 +98,17 @@ class SavedWorkout(Base):
     def exercises(self) -> list[Exercise]:
         return [i.exercise for i in self.items if not i.exercise.hidden]
 
+    @property
+    def targets(self) -> dict[int, str]:
+        return {i.exercise_id: i.target for i in self.items}
+
 
 class SavedExercise(Base):
     __tablename__ = "saved_exercises"
     saved_id: Mapped[int] = mapped_column(ForeignKey("saved_workouts.id", ondelete="CASCADE"), primary_key=True)
     exercise_id: Mapped[int] = mapped_column(ForeignKey("exercises.id", ondelete="CASCADE"), primary_key=True)
     sort: Mapped[int] = mapped_column(Integer)
+    target: Mapped[str] = mapped_column(String(20), default="", server_default="")   # "3 × 8–10", or nothing
     exercise: Mapped[Exercise] = relationship()
 
 
@@ -136,14 +141,15 @@ class Device(Base):
 
 
 class Entry(Base):
-    """One exercise in a workout: the sets done and the heaviest weight, not each set."""
+    """One exercise in a workout: the rep range and the heaviest weight, not each set. 0 kg is body weight."""
     __tablename__ = "entries"
     id: Mapped[int] = mapped_column(primary_key=True)
     workout_id: Mapped[int] = mapped_column(ForeignKey("workouts.id", ondelete="CASCADE"), index=True)
     exercise_id: Mapped[int] = mapped_column(ForeignKey("exercises.id"), index=True)
     sort: Mapped[int] = mapped_column(Integer, default=0)
     rep_range: Mapped[str] = mapped_column(String(10))
-    sets: Mapped[int | None] = mapped_column(Integer)
+    target: Mapped[str] = mapped_column(String(20), default="", server_default="")   # the saved workout's, on the day
+    sets: Mapped[int | None] = mapped_column(Integer)               # not asked for any more, but older workouts have it
     weight: Mapped[float | None] = mapped_column(Float)
     one_rep_max: Mapped[float | None] = mapped_column(Float)
     workout: Mapped[Workout] = relationship(back_populates="entries")

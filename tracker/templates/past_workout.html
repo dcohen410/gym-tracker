@@ -8,7 +8,7 @@
   {% if workout.cardio_minutes %}<li><strong>{{ workout.cardio }}</strong><span class="did-what">Cardio<b>{{ workout.cardio_minutes }} min</b></span></li>{% endif %}
   {% for e in workout.done %}
   <li><strong>{{ e.exercise.name }}</strong>
-    {% if e.sets or e.weight %}<span class="did-what">{{ ui.plate(e.rep_range) }}{{ RANGES[e.rep_range] }} reps{% if e.sets %}, {{ e.sets }} set{{ 's' if e.sets != 1 }}{% endif %}{% if e.weight %}<b>{{ e.weight|kg }} kg</b>{% endif %}</span>{{ change(e, 'weight') }}{% endif %}
+    {% if e.sets or e.weight is not none %}<span class="did-what">{{ ui.plate(e.rep_range) }}{{ RANGES[e.rep_range] }} reps{% if e.sets %}, {{ e.sets }} set{{ 's' if e.sets != 1 }}{% endif %}{% if e.weight is not none %}<b>{{ e.weight|kg ~ ' kg' if e.weight else 'Body weight' }}</b>{% endif %}</span>{{ change(e, 'weight') }}{% endif %}
     {% if e.one_rep_max %}<span class="did-what">{{ ui.plate('1rm') }}1 rep max<b>{{ e.one_rep_max|kg }} kg</b></span>{{ change(e, '1rm') }}{% endif %}
   </li>
   {% endfor %}

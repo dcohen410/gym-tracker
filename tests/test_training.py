@@ -76,7 +76,7 @@ def test_one_workout_at_a_time_on_the_last_range(db, gym, train):
         training.start(db, [gym["Fly"].id])
 
 
-@pytest.mark.parametrize("sets, weight", [(0, 10), (2.5, 10), (True, 10), (3, 0), (3, -5), (3, 5000), (3, "9"),
+@pytest.mark.parametrize("sets, weight", [(0, 10), (2.5, 10), (True, 10), (3, -5), (3, 5000), (3, "9"),
                                           (3, float("nan"))])
 def test_impossible_numbers_are_refused(db, gym, sets, weight):
     entry = training.start(db, [gym["Fly"].id]).entries[0]

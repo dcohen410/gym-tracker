@@ -86,6 +86,19 @@
       go.textContent = n ? `${words} (${n})` : words;
     };
     pick.addEventListener("change", show);
+    pick.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches(".target input")) { e.preventDefault(); e.target.blur(); } });
+
+    // Editing workouts: don't lose changes by choosing another one.
+    const others = $("[data-switch]");
+    if (others) {
+      let changed = false;
+      ["input", "change", "pointerup", "keydown"].forEach((what) => pick.addEventListener(what, (e) => {
+        if (what[0] === "p" || what[0] === "k" ? e.target.closest("[data-move]") : true) changed = true;
+      }));
+      others.addEventListener("click", (e) => {
+        if (changed && e.target.closest("a") && !confirm("Leave without saving your changes to this workout?")) e.preventDefault();
+      });
+    }
 
     // Drag a row by its handle. The rows it passes are moved, not the row itself, or the drag would be dropped.
     $$("[data-move]", pick).forEach((handle) => {
@@ -168,6 +181,7 @@
   const all = $$(".slide", slides), sheet = $("[data-list]"), csrf = $("meta[name=csrf]").content;
   const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
   const last = "on:" + location.pathname, finish = $("[data-finish]"), toSummary = $("[data-to-summary]");
+  const number = (text) => (text.trim() === "" ? null : Number(text.trim().replace(",", ".")));
   let at = 0;
 
   // Storage can be off (a private window). The page still saves, it just can't hold on to anything offline.
@@ -205,7 +219,7 @@
   // ---------- the last page: what's been logged, as it stands on this phone. Tap one to go back to it ----------
   function summarise() {
     if (!finish) return;
-    let did = 0, sets = 0;
+    let did = 0;
     $$("[data-sum]").forEach((row) => {
       const slide = all[row.dataset.sum], value = (name) => $(`[data-field=${name}]`, slide)?.value.trim();
       const radio = $("input[type=radio]:checked", slide), what = $(".did-what span", row), kg = $(".did-what b", row);
@@ -216,15 +230,15 @@
         kg.textContent = `${value("minutes")} min`;
         return;
       }
-      const max = value("one_rep_max"), logged = value("sets") || value("weight") || max;
-      if (logged) { did += 1; sets += Number(value("sets")) || 0; }
+      const max = value("one_rep_max"), logged = value("weight") || max;
+      if (logged) did += 1;
       row.classList.toggle("muted", !logged);
       what.textContent = !logged ? "Not logged" : [`${$(".tile-name", radio.parentElement).textContent} reps`,
-        value("sets") && `${value("sets")} set${value("sets") === "1" ? "" : "s"}`, max && `1 rep max ${max} kg`].filter(Boolean).join(", ");
-      kg.textContent = value("weight") ? `${value("weight")} kg` : "";
+        max && `1 rep max ${max} kg`].filter(Boolean).join(", ");
+      kg.textContent = !value("weight") ? "" : number(value("weight")) === 0 ? "Body weight" : `${value("weight")} kg`;
     });
     const of = all.length - 2;
-    $("[data-total]").textContent = `${did} of ${of} exercise${of === 1 ? "" : "s"}, ${sets} set${sets === 1 ? "" : "s"}`;
+    $("[data-total]").textContent = `${did} of ${of} exercise${of === 1 ? "" : "s"}`;
     $("[data-left-out]").hidden = did === of;
   }
   $$("[data-sum]").forEach((row) => row.addEventListener("click", () => go(Number(row.dataset.sum), "auto")));
@@ -304,7 +318,6 @@
     if (end) { told = end > Date.now(); run(); }
   }
 
-  const number = (text) => (text.trim() === "" ? null : Number(text.trim().replace(",", ".")));
 
   // Each exercise saves itself. What hasn't reached the server is kept on the phone and sent again.
   const savers = all.filter((slide) => slide.dataset.save).map((slide) => {
@@ -392,15 +405,16 @@
       if (!button) return undefined;
       const box = button.closest(".stepper"), input = $("input", box);
       const step = Number(box.dataset.step), by = Number(button.dataset.by), now = number(input.value);
+      const weight = input.dataset.field === "weight";
       let next;
       if (now === null || Number.isNaN(now)) {
-        if (by < 0) return undefined;
+        if (by < 0 && !weight) return undefined;
         // An empty weight starts from last time's in that range, or the best, so there's less tapping.
         const range = input.dataset.field === "one_rep_max" ? "1rm" : chosen();
-        const first = { sets: 1, minutes: 10 }[input.dataset.field];
-        next = first || Number($(`[data-last="${range}"]`, slide)?.textContent) || Number($(`[data-best="${range}"]`, slide).textContent) || 20;
+        const before = [$(`[data-last="${range}"]`, slide), $(`[data-best="${range}"]`, slide)].map((el) => Number(el?.textContent));
+        next = by < 0 ? 0 : input.dataset.field === "minutes" ? 10 : before.find((kg) => kg > 0) || (before.includes(0) ? step : 20);
       } else next = Math.round((now + by * step) * 100) / 100;
-      input.value = next > 0 ? next : "";
+      input.value = next > 0 || (weight && next === 0) ? next : "";
       return changed(600);
     });
     slide.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("[data-field]")) e.target.blur(); });

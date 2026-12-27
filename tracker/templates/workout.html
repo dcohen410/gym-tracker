@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ workout.title }}{% endblock %}
 {% block body_class %}working{% endblock %}
-{% macro stepper(id, field, label, value, step, mode) %}
+{% macro stepper(id, field, label, value, step, mode, hint='', empty='0') %}
     <div class="stepper" data-step="{{ step }}">
-      <label for="{{ field }}-{{ id }}">{{ label }}</label>
+      <label for="{{ field }}-{{ id }}">{{ label }}{% if hint %} <small class="muted">{{ hint }}</small>{% endif %}</label>
       <button type="button" data-by="-1" aria-label="Less: {{ label|lower }}">−</button>
-      <input id="{{ field }}-{{ id }}" data-field="{{ field }}" inputmode="{{ mode }}" autocomplete="off" enterkeyhint="done" value="{{ value|kg }}" placeholder="0">
+      <input id="{{ field }}-{{ id }}" data-field="{{ field }}" inputmode="{{ mode }}" autocomplete="off" enterkeyhint="done" value="{{ value|kg }}" placeholder="{{ empty }}">
       <button type="button" data-by="1" aria-label="More: {{ label|lower }}">+</button>
     </div>
 {% endmacro %}
@@ -33,6 +33,7 @@
   {% set before = last.get(e.exercise_id, {}) %}
   <section class="slide" data-entry="{{ e.id }}" data-choice="rep_range" data-save="{{ url_for('pages.save_entry', entry_id=e.id) }}" aria-labelledby="name-{{ e.id }}">
     <h1 id="name-{{ e.id }}">{{ e.exercise.name }}</h1>
+    {% if e.target %}<p class="aim">Aim for <strong>{{ e.target }}</strong></p>{% endif %}
     <input class="note" data-field="note" data-text aria-label="Note for {{ e.exercise.name }}" placeholder="Add a note, like seat 4" value="{{ e.exercise.note }}" maxlength="200" autocomplete="off" enterkeyhint="done">
 
     <fieldset class="ranges">
@@ -48,8 +49,7 @@
       {{ stepper(e.id, 'one_rep_max', '1 rep max, kg', e.one_rep_max, e.exercise.increment, 'decimal') }}
     </details>
 
-    {{ stepper(e.id, 'sets', 'Sets', e.sets, 1, 'numeric') }}
-    {{ stepper(e.id, 'weight', 'Max weight, kg', e.weight, e.exercise.increment, 'decimal') }}
+    {{ stepper(e.id, 'weight', 'Max weight, kg', e.weight, e.exercise.increment, 'decimal', '0 is body weight', '–') }}
 
     <p class="saving" data-status role="status"></p>
   </section>

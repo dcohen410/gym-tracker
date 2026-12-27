@@ -98,13 +98,21 @@ button { cursor: pointer; touch-action: manipulation; }
 .chips legend { float: left; width: 100%; }
 .chips input, .picks input, .update input, .ranges input { position: absolute; opacity: 0; }
 .chips span { display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--surface); font-weight: 600; cursor: pointer; }
-.chips input:checked + span { background: var(--action); color: var(--on-action); }
+.chips a { display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--surface); font-weight: 600; text-decoration: none; }
+.chips [aria-current], .chips input:checked + span { background: var(--action); color: var(--on-action); }
 .picks label { position: relative; display: flex; align-items: center; gap: 14px; min-height: 56px; border-top: 1px solid var(--line); font-weight: 600; cursor: pointer; }
 .check { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--muted); border-radius: 50%; color: transparent; }
 .check .icon { width: 18px; height: 18px; stroke-width: 3; }
 .picks input:checked + .check, .update input:checked + .check { background: var(--action); border-color: var(--action); color: var(--on-action); }
 .chips input:focus-visible + span, .picks input:focus-visible + .check, .update input:focus-visible + .check, .ranges input:focus-visible + .tile { outline: 3px solid var(--blue); outline-offset: 2px; }
-.movable { position: relative; display: flex; border-top: 1px solid var(--line); background: var(--floor); }
+.field + .picks { margin-top: 26px; }
+.picks small { display: block; font-size: 15px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.target { display: none; align-items: center; gap: 10px; padding: 0 0 14px 42px; }
+label:has(input:checked) + .target { display: flex; }
+.picks .target label { display: block; flex: none; min-height: 0; border: 0; color: var(--muted); font-weight: 400; }
+.picks .target input { position: static; opacity: 1; width: 56px; min-height: 44px; padding: 0; border: 1px solid var(--muted); border-radius: 12px; background: var(--surface); color: inherit; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.movable .target { order: 1; flex-basis: 100%; }
+.movable { position: relative; display: flex; flex-wrap: wrap; border-top: 1px solid var(--line); background: var(--floor); }
 .movable label { flex: 1; border: 0; }
 .movable button { display: grid; place-items: center; width: 52px; margin-right: -12px; border: 0; background: none; color: var(--muted); cursor: grab; touch-action: none; }
 .movable.moving { z-index: 1; border-color: transparent; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 6px var(--surface); }
@@ -176,6 +184,7 @@ html:has(.working) { overscroll-behavior-y: contain; }   /* pulling down opens t
 .slides::-webkit-scrollbar { display: none; }
 .slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow-y: auto; display: flex; flex-direction: column; padding: 16px max(var(--gutter), calc(50% - 260px)) calc(env(safe-area-inset-bottom) + 16px); }
 .slide h1 { margin-bottom: 18px; }
+.aim { margin: -12px 0 14px; font-size: 19px; font-variant-numeric: tabular-nums; }
 .note { width: 100%; min-height: 36px; margin: -14px 0 8px; padding: 0; border: 0; background: none; color: var(--muted); }
 .note::placeholder { color: var(--muted); opacity: 1; }
 .rest > div { display: flex; align-items: center; justify-content: center; gap: 10px; max-width: 520px; margin: 0 auto; }
@@ -204,6 +213,7 @@ html:has(.working) { overscroll-behavior-y: contain; }   /* pulling down opens t
 
 .stepper { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; padding: 10px 0; }
 .stepper label { grid-column: 1 / -1; text-align: center; font-weight: 600; }
+.stepper small { font-size: 15px; font-weight: 400; }
 .stepper button { width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--surface); font: 500 30px/1 var(--round); }
 .stepper input { width: 100%; min-width: 0; height: 64px; border: 0; border-radius: 12px; background: none; text-align: center; font: 800 52px/1 var(--round); font-variant-numeric: tabular-nums; }
 .stepper input::placeholder { color: var(--muted); opacity: .55; }
@@ -262,6 +272,7 @@ h2 + .muted { margin-top: 0; }
   .slides .slide { padding-top: 4px; }
   .slides:has(+ .rest) .slide { padding-bottom: 8px; }
   .slide h1 { margin-bottom: 10px; }
+  .aim { margin: -8px 0 10px; }
   .note { margin: -10px 0 4px; }
   .ranges { margin-bottom: 8px; }
   .tile { padding: 8px 4px 10px; }

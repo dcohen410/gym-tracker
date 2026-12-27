@@ -1,5 +1,6 @@
 """What the tracker does, for the pages and the MCP server alike."""
 import os
+import re
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -187,6 +188,33 @@ def weights(db, exercise_id: int) -> list[dict]:
     return [{"date": day, "kg": kilos} for day, kilos in days.items()]
 
 
+# ---------- what to aim for ----------
+
+def target(sets, low, high=None) -> str:
+    """The sets and reps to aim for, like "3 × 8–10", or "" for no target."""
+    if sets is None and low is None and high is None:
+        return ""
+    high = low if high is None else high
+    if any(isinstance(n, bool) or not isinstance(n, int) for n in (sets, low, high)):
+        raise Problem("A target needs whole numbers for the sets and the reps, like 3 sets of 8 to 10.")
+    if not 1 <= sets <= 20 or not 1 <= low <= high <= 100:
+        raise Problem("A target can be 1 to 20 sets of 1 to 100 reps, with the lower number of reps first.")
+    return f"{sets} × {low}" + (f"–{high}" if high != low else "")
+
+
+def target_parts(text: str) -> tuple[str, str, str]:
+    """A target's sets, lowest reps and highest reps, for the boxes they're typed in."""
+    found = re.fullmatch(r"(\d+) × (\d+)(?:–(\d+))?", text)
+    return tuple(n or "" for n in found.groups()) if found else ("", "", "")
+
+
+def range_for(text: str) -> str:
+    """The rep range a target falls in, going by its middle: 8 to 10 is medium."""
+    _, low, high = target_parts(text)
+    middle = (int(low) + int(high or low)) / 2
+    return "low" if middle < 6 else "medium" if middle < 13 else "high"
+
+
 # ---------- workouts ----------
 
 def active(db) -> Workout | None:
@@ -212,7 +240,9 @@ def focus_text(db, names) -> str:
     return ", ".join(dict.fromkeys(known[str(n).casefold()] for n in names))[:200]
 
 
-def start(db, exercise_ids, focus: str = "", day: date | None = None, saved: SavedWorkout | None = None) -> Workout:
+def start(db, exercise_ids, focus: str = "", day: date | None = None, saved: SavedWorkout | None = None,
+          targets: dict[int, str] | None = None) -> Workout:
+    """Targets are the saved workout's unless others are given."""
     under_way = Problem("There's already a workout under way. Finish or discard it first.")
     if active(db):
         raise under_way
@@ -227,6 +257,12 @@ def start(db, exercise_ids, focus: str = "", day: date | None = None, saved: Sav
     if saved:
         saved.last_used = max(workout.date, saved.last_used or workout.date)
     add_exercises(db, workout, exercise_ids)
+    targets = {**(saved.targets if saved else {}), **(targets or {})}
+    for entry in workout.entries:
+        entry.target = targets.get(entry.exercise_id, "")
+        if entry.target:
+            entry.rep_range = range_for(entry.target)
+    db.flush()
     return workout
 
 
@@ -254,11 +290,11 @@ def put_in_order(db, workout: Workout, exercise_ids) -> None:
     db.expire(workout, ["entries"])
 
 
-def _weight(value, what: str) -> float | None:
+def _weight(value, what: str, least: float) -> float | None:
     if value is None:
         return None
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value <= 1000:
-        raise Problem(f"The {what} must be more than 0 and no more than 1000 kg.")
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not least <= value <= 1000:
+        raise Problem(f"The {what} must be from {least:g} to 1000 kg.")
     return round(value, 2)
 
 
@@ -274,7 +310,7 @@ def log(db, entry: Entry, rep_range, sets, weight, one_rep_max) -> bool:
         raise Problem("The rep range must be high, medium or low.")
     if sets is not None and (isinstance(sets, bool) or not isinstance(sets, int) or not 1 <= sets <= 50):
         raise Problem("Sets must be a whole number from 1 to 50.")
-    weight, one_rep_max = _weight(weight, "weight"), _weight(one_rep_max, "1 rep max")
+    weight, one_rep_max = _weight(weight, "weight", 0), _weight(one_rep_max, "1 rep max", 0.25)
     before = bests(db, [entry.exercise_id], except_entry=entry).get(entry.exercise_id, {})
     entry.rep_range, entry.sets, entry.weight, entry.one_rep_max = rep_range, sets, weight, one_rep_max
     keep_something(entry.workout)
@@ -371,8 +407,9 @@ def rename_saved(db, saved: SavedWorkout, name) -> None:
     db.flush()
 
 
-def save_workout(db, saved: SavedWorkout | None, name, focus: str, exercise_ids) -> SavedWorkout:
-    """Keeps a list of exercises to load again, or changes one that's kept."""
+def save_workout(db, saved: SavedWorkout | None, name, focus: str, exercise_ids,
+                 targets: dict[int, str] | None = None) -> SavedWorkout:
+    """Keeps a list of exercises to load again, or changes one that's kept. Targets not given stay as they are."""
     name = _free_name(db, saved, name)
     ids = list(dict.fromkeys(exercise_ids))
     if not ids:
@@ -381,11 +418,14 @@ def save_workout(db, saved: SavedWorkout | None, name, focus: str, exercise_ids)
     for i, exercise in zip(ids, chosen):
         if exercise is None or exercise.hidden:
             raise Problem(f"There's no exercise with the id {i}.")
+    targets = {**(saved.targets if saved else {}), **(targets or {})}
+    if set(targets) - set(ids) - set(saved.targets if saved else {}):
+        raise Problem("There's a target for an exercise that isn't in the workout.")
     if saved is None:
         saved = SavedWorkout()
         db.add(saved)
     saved.name, saved.focus = name, focus
-    saved.items = [SavedExercise(exercise=e, sort=n) for n, e in enumerate(chosen)]
+    saved.items = [SavedExercise(exercise=e, sort=n, target=targets.get(e.id, "")) for n, e in enumerate(chosen)]
     try:
         db.flush()
     except IntegrityError:   # another tap got in first

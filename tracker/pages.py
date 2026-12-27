@@ -65,6 +65,7 @@ def new_workout():
     loaded = [e.exercise for e in past.done] if past else saved.exercises if saved else []
     if past and past.name:
         saved = training.saved_called(db, past.name)
+    targets = {**({e.exercise_id: e.target for e in past.entries} if past else {}), **(saved.targets if saved else {})}
     source = past or saved
     order = [e.id for e in loaded]
     picked, focus, name = order, source.focus.split(", ") if source else [], ""
@@ -81,7 +82,7 @@ def new_workout():
                     db.commit()
                     flash(f"{saved.name} saved.")
                     return redirect(url_for("pages.new_workout", saved=saved.id))
-            workout = training.start(db, picked, text, saved=saved)
+            workout = training.start(db, picked, text, saved=saved, targets=targets)
             db.commit()
             return redirect(url_for("pages.workout", workout_id=workout.id))
         except Problem as e:
@@ -93,7 +94,50 @@ def new_workout():
     return render_template("pick.html", title=saved.name if saved else past.title if past else "New workout",
                            button="Start workout", back=url_for("pages.home"), exercises=training.exercises(db),
                            areas=training.areas(db), loaded=loaded, picked=picked, focus=focus, locked=None,
-                           saved=saved, name=name, naming=saved is None)
+                           saved=saved, name=name, naming=saved is None, targets=targets)
+
+
+def _whole(text: str) -> int | None:
+    try:
+        return int(text) if text.strip() else None
+    except ValueError:
+        raise Problem("Use whole numbers for the sets and reps, like 3 sets of 8 to 10.") from None
+
+
+@bp.route("/workouts/edit", methods=["GET", "POST"])
+def edit_workouts():
+    """Every saved workout's exercises, sets and reps, changed on one page."""
+    db = get_db()
+    everything = training.saved_workouts(db)
+    saved = db.get(SavedWorkout, request.args.get("saved", 0, type=int))
+    if saved is None and everything and "new" not in request.args:
+        saved = everything[0]
+    loaded = saved.exercises if saved else []
+    picked, focus = [e.id for e in loaded], saved.focus.split(", ") if saved else []
+    name = saved.name if saved else ""
+    typed = {i: training.target_parts(t) for i, t in saved.targets.items()} if saved else {}
+    if request.method == "POST":
+        picked, focus, name = _exercise_ids(), request.form.getlist("focus"), request.form.get("name", "")
+        loaded.sort(key=lambda e: picked.index(e.id) if e.id in picked else len(picked))
+        typed = {i: tuple(request.form.get(f"{box}-{i}", "") for box in ("sets", "low", "high")) for i in picked}
+        try:
+            targets = {}
+            for i in picked:
+                try:
+                    targets[i] = training.target(*map(_whole, typed[i]))
+                except Problem as e:
+                    raise Problem(f"{_get(Exercise, i).name}: {e}") from None
+            saved = training.save_workout(db, saved, name, training.focus_text(db, focus), picked, targets)
+            db.commit()
+            flash(f"{saved.name} saved.")
+            return redirect(url_for("pages.edit_workouts", saved=saved.id))
+        except Problem as e:
+            db.rollback()
+            flash(str(e), "bad")
+            saved = saved if saved and saved in db else None
+    return render_template("pick.html", title="Edit workouts", button="Save workout", back=url_for("pages.extra"),
+                           exercises=training.exercises(db), areas=training.areas(db), loaded=loaded, picked=picked,
+                           focus=focus, locked=None, editing=True, choices=everything, now=saved, name=name, typed=typed)
 
 
 @bp.post("/saved/<int:saved_id>")
@@ -177,10 +221,12 @@ def save_entry(entry_id):
     sent = request.get_json(silent=True)
     if not isinstance(sent, dict):
         return {"error": "That didn't save. Reload the page and try again."}, 400
+    # The sets an older workout has stay, unless all its numbers are cleared.
+    sets = sent.get("sets", entry.sets if (sent.get("weight"), sent.get("one_rep_max")) != (None, None) else None)
     try:
         if "note" in sent:
             training.save_note(entry.exercise, sent["note"])
-        new_best = training.log(db, entry, sent.get("rep_range"), sent.get("sets"), sent.get("weight"),
+        new_best = training.log(db, entry, sent.get("rep_range"), sets, sent.get("weight"),
                                 sent.get("one_rep_max"))
     except Problem as e:
         db.rollback()

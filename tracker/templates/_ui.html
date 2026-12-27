@@ -20,7 +20,7 @@
 {% macro best_row(best) %}
 <dl class="bests">
   {% for key, label in (RANGES.items()|list) + [('1rm', '1 rep max')] %}
-  <div><dt>{{ plate(key) }}{{ label }}</dt><dd>{% if best.get(key) %}{{ best[key]|kg }}{% else %}<span class="none">None yet</span>{% endif %}</dd></div>
+  <div><dt>{{ plate(key) }}{{ label }}</dt><dd>{% if best.get(key) is not none %}{{ best[key]|kg }}{% else %}<span class="none">None yet</span>{% endif %}</dd></div>
   {% endfor %}
 </dl>
 {% endmacro %}

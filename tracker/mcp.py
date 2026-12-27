@@ -17,10 +17,10 @@ bp = Blueprint("mcp", __name__)
 VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 INSTRUCTIONS = (
     "One person's gym workouts. Exercises belong to muscle groups. Saved workouts are lists of exercises to load "
-    "and do again: when the person names one, start it with saved_workout_id. A workout has a focus (general "
+    "and do again, each with an optional target of sets and reps, like 3 × 8–10: when the person names one, start it with saved_workout_id. A workout has a focus (general "
     "areas, like Chest or Arms), can start with cardio (log_cardio, just the type and the minutes) and has "
-    "a list of exercises; each is logged once, with its rep range (high, medium or low reps), how many sets were "
-    "done and the heaviest weight in kilograms, and optionally a 1 rep max. One workout is under way at a time: "
+    "a list of exercises; each is logged once, with its rep range (high, medium or low reps) "
+    "and the heaviest weight in kilograms, and optionally a 1 rep max. The sets done aren't recorded. One workout is under way at a time: "
     "start_workout, log_exercise for each, then finish_workout. Personal bests are the heaviest weight in each "
     "rep range and the heaviest 1 rep max. The app itself can be updated with update_app; its Updates page is "
     "under Extra in the app, at the address get_update_status gives. Ask before deleting or changing anything the person didn't ask you to."
@@ -55,14 +55,19 @@ def _workout(w: Workout) -> dict:
     return {"workout_id": w.id, "date": w.date.isoformat(), "name": w.name, "focus": w.focus, "finished": w.finished,
             "cardio": {"type": w.cardio, "minutes": w.cardio_minutes} if w.cardio_minutes else None,
             "exercises": [{"exercise_id": e.exercise_id, "name": e.exercise.name, "note": e.exercise.note, "done": e.done,
-                           "rep_range": e.rep_range, "sets": e.sets, "max_weight_kg": e.weight,
+                           "target": e.target or None, "rep_range": e.rep_range, "max_weight_kg": e.weight,
                            "one_rep_max_kg": e.one_rep_max} for e in w.entries]}
 
 
 def _saved(s: SavedWorkout) -> dict:
     return {"saved_workout_id": s.id, "name": s.name, "focus": s.focus, "archived": s.archived,
             "last_used": s.last_used.isoformat() if s.last_used else None,
-            "exercises": [{"exercise_id": e.id, "name": e.name} for e in s.exercises]}
+            "exercises": [{"exercise_id": e.id, "name": e.name, "target": s.targets[e.id] or None} for e in s.exercises]}
+
+
+def _targets(args) -> dict[int, str]:
+    return {t.get("exercise_id"): training.target(t.get("sets"), t.get("reps_from"), t.get("reps_to"))
+            for t in args.get("targets") or []}
 
 
 def _bests(best: dict) -> dict:
@@ -140,7 +145,7 @@ def get_workout(db, args):
 
 def start_workout(db, args):
     ids, focus = args.get("exercise_ids") or [], training.focus_text(db, args.get("focus") or [])
-    saved = None
+    saved, targets = None, {}
     if args.get("saved_workout_id") is not None:
         saved = _found(db, SavedWorkout, args["saved_workout_id"], "saved workout")
         leave_out = args.get("leave_out") or []
@@ -150,7 +155,9 @@ def start_workout(db, args):
         before = _found(db, Workout, args["repeat_workout_id"], "workout")
         ids = [e.exercise_id for e in (before.done or before.entries) if not e.exercise.hidden] + ids
         focus = focus or before.focus
-    return _workout(training.start(db, ids, focus, _date(args.get("date")), saved))
+        targets = {e.exercise_id: e.target for e in before.entries}
+        targets.update(saved.targets if saved else {})
+    return _workout(training.start(db, ids, focus, _date(args.get("date")), saved, {**targets, **_targets(args)}))
 
 
 def add_workout_exercises(db, args):
@@ -179,7 +186,7 @@ def remove_workout_exercise(db, args):
 def log_exercise(db, args):
     w = _which(db, args)
     e = _entry(w, args["exercise_id"])
-    new_best = training.log(db, e, args.get("rep_range", e.rep_range), args.get("sets", e.sets),
+    new_best = training.log(db, e, args.get("rep_range", e.rep_range), e.sets,
                             args.get("max_weight_kg", e.weight), args.get("one_rep_max_kg", e.one_rep_max))
     return {"new_personal_best": new_best, "workout": _workout(w)}
 
@@ -201,7 +208,8 @@ def save_workout(db, args):
     focus = training.focus_text(db, args["focus"]) if "focus" in args else saved.focus if saved else ""
     ids = args.get("exercise_ids", [e.id for e in saved.exercises] if saved else [])
     if saved is None or args.keys() - {"saved_workout_id", "archived"}:
-        saved = training.save_workout(db, saved, args.get("name", saved.name if saved else ""), focus, ids)
+        saved = training.save_workout(db, saved, args.get("name", saved.name if saved else ""), focus, ids,
+                                      _targets(args))
     if "archived" in args:
         saved.archived = args["archived"]
         db.flush()
@@ -219,7 +227,7 @@ def finish_workout(db, _args):
     training.finish(db, w)
     went = training.summary(db, w)
     return {**_workout(w), "summary": {
-        "exercises": went["exercises"], "sets": went["sets"], "new_bests": went["new_bests"],
+        "exercises": went["exercises"], "new_bests": went["new_bests"],
         "changes": [{"exercise": e.exercise.name, "what": what, "change": went["changes"][e.id, what]}
                     for e in w.done for what in ("weight", "1rm") if (e.id, what) in went["changes"]]}}
 
@@ -346,6 +354,12 @@ DAY = {"type": "string", "format": "date", "description": "Like 2027-03-31."}
 WORKOUT = {"type": "integer", "description": "Leave out for the workout under way."}
 KG = {"type": ["number", "null"], "description": "Kilograms, like 62.5. null clears it."}
 STEP = {"type": "number", "description": "How much each tap of + or - changes the weight in the app. Default 2.5."}
+TARGETS = {"type": "array", "maxItems": 100, "description": "The sets and reps to aim for in each exercise. Leave an "
+           "exercise out to keep its target, or give null sets and reps to clear it.", "items": {
+    "type": "object", "properties": {"exercise_id": ID, "sets": {"type": ["integer", "null"]},
+                                     "reps_from": {"type": ["integer", "null"]},
+                                     "reps_to": {"type": ["integer", "null"], "description": "Leave out for one number."}},
+    "required": ["exercise_id"], "additionalProperties": False}}
 
 TOOLS = {
     "list_exercises": (list_exercises, READ, _schema({"muscle_group": {"type": "string"}}),
@@ -373,6 +387,7 @@ TOOLS = {
         "saved_workout_id": {"type": "integer", "description": "Load a saved workout. Changes here don't change it."},
         "leave_out": {**IDS, "description": "Exercises in the saved workout to skip this time."},
         "repeat_workout_id": {"type": "integer", "description": "Use a past workout's exercises and focus."},
+        "targets": TARGETS,
         "date": {**DAY, "description": "For logging a past workout. Default: today."}}),
         "Starts a workout by loading a saved one, repeating a past one, or from a list of exercises (exercise_ids are added to a loaded one)."),
     "list_saved_workouts": (list_saved_workouts, READ, _schema(),
@@ -381,8 +396,8 @@ TOOLS = {
         "saved_workout_id": {"type": "integer", "description": "Change this one. Leave out to save a new one."},
         "archived": {"type": "boolean", "description": "true puts it away, so it isn't offered to start. false brings it back."},
         "name": {"type": "string"}, "focus": {**NAMES, "description": AREA_WORDS},
-        "exercise_ids": {**IDS, "description": "All of its exercises, in order."}}),
-        "Saves a list of exercises to load again, or changes, archives or unarchives a saved one. A new one needs a name and exercise_ids. Only what's given changes."),
+        "exercise_ids": {**IDS, "description": "All of its exercises, in order."}, "targets": TARGETS}),
+        "Saves a list of exercises to load again, with the sets and reps to aim for, or changes, archives or unarchives a saved one. A new one needs a name and exercise_ids. Only what's given changes."),
     "delete_saved_workout": (delete_saved_workout, DELETE, _schema({"saved_workout_id": ID}, required=("saved_workout_id",)),
         "Deletes a saved workout. Workouts already done stay in the history. Check with the person first."),
     "log_cardio": (log_cardio, SAME_AGAIN, _schema({
@@ -402,8 +417,7 @@ TOOLS = {
     "log_exercise": (log_exercise, SAME_AGAIN, _schema({
         "workout_id": WORKOUT, "exercise_id": ID, "rep_range": {"type": "string", "enum": list(RANGES),
             "description": ", ".join(f"{r} is {REPS[r]} reps" for r in RANGES)},
-        "sets": {"type": ["integer", "null"], "description": "Sets completed. null clears it."},
-        "max_weight_kg": KG, "one_rep_max_kg": KG}, required=("exercise_id",)),
+        "max_weight_kg": {**KG, "description": "Kilograms, like 62.5. 0 is body weight. null clears it."}, "one_rep_max_kg": KG}, required=("exercise_id",)),
         "Logs or corrects how an exercise went in a workout. Only what's given changes. Says if it's a new best."),
     "finish_workout": (finish_workout, WRITE, _schema(),
         "Finishes the workout under way, and says how it went against last time. Exercises with nothing logged are left out."),

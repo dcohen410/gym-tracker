@@ -39,11 +39,12 @@ A workout from start to finish, with made-up numbers.
 
 ## What it does
 
-- **Log with big buttons.** Swipe from exercise to exercise. Pick high (13+), medium (6–12) or low (1–5) reps, tap in your sets and
+- **Log with big buttons.** Swipe from exercise to exercise. Pick high (13+), medium (6–12) or low (1–5) reps, tap in your
   top weight, and you're done.
 - **Know what to beat.** Your best and last time's weight sit right on the button for each rep range.
 - **Rest timer.** Two preset rests that you choose. The bar flashes when time's up, and your phone can show an alert
   if it's locked or you're in another app.
+- **Plan it once.** Give each exercise a target, like 3 × 8–10. It shows while you train and picks the rep range for you.
 - **Saved workouts.** Load one, or repeat any of your last 20. Drag to reorder, and skip or add exercises, even mid-workout.
 - **Notes that stick.** "Seat 4, narrow grip" shows up every time you do that exercise.
 - **Progress.** Personal bests, a weight graph for every exercise, and how consistent you've been.
@@ -53,8 +54,8 @@ A workout from start to finish, with made-up numbers.
   [See what else it can do](#connect-claude-optional).
 - **Yours to take.** Download everything as a spreadsheet whenever you like.
 
-It's made for one person per install, weighs in kilograms, and logs each exercise once per workout (sets and top
-weight) rather than set by set. That's what keeps it quick.
+It's made for one person per install, weighs in kilograms, and logs each exercise once per workout (rep range
+and top weight) rather than set by set. That's what keeps it quick.
 
 ## Quick start
 
@@ -173,7 +174,7 @@ computer, and what it makes is there in the app, ready to use.
 
 > How has my squat changed over the last three months, and which muscle groups am I neglecting?
 
-> Log yesterday's workout: bench, 4 sets, low reps, 80 kg. Then 10 minutes on the rower.
+> Log yesterday's workout: bench, low reps, 80 kg. Then 10 minutes on the rower.
 
 It works through the tracker's built-in [MCP](https://modelcontextprotocol.io) server. You can check or change anything
 Claude makes in the app.
