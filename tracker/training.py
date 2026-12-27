@@ -103,6 +103,12 @@ def save_exercise(db, exercise: Exercise | None, name, group_names, increment=No
     return exercise
 
 
+def saved_with(db, exercise: Exercise) -> list[str]:
+    """The names of the saved workouts it's in. They lose it if it's deleted."""
+    return list(db.scalars(select(SavedWorkout.name).join(SavedWorkout.items)
+                           .where(SavedExercise.exercise_id == exercise.id).order_by(SavedWorkout.name)))
+
+
 def delete_exercise(db, exercise: Exercise) -> None:
     """Past workouts keep it, so one that's been used is only hidden."""
     for entry in db.scalars(select(Entry).join(Workout).where(
@@ -442,15 +448,16 @@ def stats(db) -> dict:
     trained = {d - timedelta(days=d.weekday()) for d in days}
 
     # This week only counts for or against once there's a workout in it.
-    streak, week = 0, monday if monday in trained else monday - timedelta(weeks=1)
+    latest = monday if monday in trained else monday - timedelta(weeks=1)
+    streak, week = 0, latest
     while week in trained:
         streak += 1
         week -= timedelta(weeks=1)
 
     # Someone who began three weeks ago is measured over three weeks, not twelve.
-    first = min(trained, default=monday)
-    weeks = min(GRID_WEEKS, (monday - first).days // 7 + 1)
-    since = monday - timedelta(weeks=weeks - 1)
+    first = min(trained, default=latest)
+    weeks = min(GRID_WEEKS, (latest - first).days // 7 + 1)
+    since = latest - timedelta(weeks=weeks - 1)
     recent = [d for d in days if d >= since]
     done = set(days)
     return {

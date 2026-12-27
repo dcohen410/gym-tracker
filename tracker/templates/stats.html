@@ -42,7 +42,7 @@
 </details>
 {% else %}<p class="muted">Log a weight for an exercise and its graph shows up here.</p>{% endif %}
 <h2>Consistency</h2>
-<p class="lead">You trained {% if s.weeks == 1 %}<strong>this week</strong>{% else %}in <strong>{{ s.weeks_trained }} of the last {{ s.weeks }} weeks</strong>{% endif %}, about {{ '%g'|format(s.per_week) }} time{{ 's' if s.per_week != 1 }} a week.
+<p class="lead">You trained {% if s.weeks == 1 %}<strong>{{ 'this' if s.this_week else 'last' }} week</strong>{% else %}in <strong>{{ s.weeks_trained }} of the last {{ s.weeks }} weeks</strong>{% endif %}, about {{ '%g'|format(s.per_week) }} time{{ 's' if s.per_week != 1 }} a week.
   {% if s.streak > 1 %}That's {{ s.streak }} weeks in a row.{% endif %}</p>
 <table class="grid">
   <caption>Days trained, last 12 weeks</caption>

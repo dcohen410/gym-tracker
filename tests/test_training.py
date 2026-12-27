@@ -107,4 +107,13 @@ def test_stats_measure_a_beginner_over_the_weeks_since_they_began(db, gym, train
     monkeypatch.setattr(training, "today", lambda: DAY)
     train(date(2026, 12, 15), (gym["Fly"], "high", 10))
     s = training.stats(db)
-    assert (s["weeks"], s["weeks_trained"], s["per_week"], s["streak"]) == (2, 1, 0.5, 1)
+    assert (s["weeks"], s["weeks_trained"], s["per_week"], s["streak"]) == (1, 1, 1, 1)   # nothing yet this week isn't a miss
+    train(DAY, (gym["Fly"], "high", 10))
+    train(date(2026, 11, 30), (gym["Fly"], "high", 10))
+    s = training.stats(db)
+    assert (s["weeks"], s["weeks_trained"], s["per_week"], s["streak"]) == (4, 3, 0.8, 2)
+
+
+def test_stats_with_nothing_logged(db, gym):
+    s = training.stats(db)
+    assert (s["weeks"], s["weeks_trained"], s["per_week"], s["streak"]) == (1, 0, 0, 0)
