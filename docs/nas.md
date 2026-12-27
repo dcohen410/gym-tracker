@@ -24,8 +24,8 @@ your own fork.
    points to `http://<the NAS's address>:8020`. No router ports are opened. DSM's own reverse proxy works too. If you
    use Cloudflare Access, leave this address off it when you want to connect Claude, which can't get past that page.
 5. **Task Scheduler**: add **Exercise Tracker backup**, user root, daily, with the script
-   `docker exec exercise-tracker-app-1 flask --app wsgi backup`. It keeps 30. Add the `data` folder to Hyper Backup
-   so a copy leaves the NAS.
+   `docker exec exercise-tracker-app-1 flask --app wsgi backup`. It keeps the last 10 and one a day for 30 days. Add the
+   `data` folder to Hyper Backup so a copy leaves the NAS.
 6. **Task Scheduler**: add **Exercise Tracker update requests**, user root, every 5 minutes, with the script
    `bash /volume1/docker/exercise-tracker/app/deploy/nas/watch.sh`. It runs the update when the Updates page or
    Claude asks for one.

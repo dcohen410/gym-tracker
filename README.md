@@ -220,8 +220,8 @@ docker compose exec app flask --app wsgi backup
 docker compose cp app:/app/data/backups ./backups
 ```
 
-The first command saves a copy and keeps the last 30. The second brings them out of the container, so you can keep
-one somewhere else.
+The first command saves a copy, keeping the last 10 and one a day for 30 days. The second brings them out of the
+container, so you can keep one somewhere else.
 
 **Synology NAS:** [docs/nas.md](docs/nas.md) sets it up with DSM's Task Scheduler, including nightly backups and an
 **Update now** button in the app.

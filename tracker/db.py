@@ -52,15 +52,18 @@ def init_app(app) -> None:
     app.teardown_appcontext(_close)
 
 
-def backup(app, keep: int = 30) -> str:
-    """Copies the database safely, even while it's in use, to a backups folder beside it."""
+def backup(app, recent: int = 10, days: int = 30) -> str:
+    """Copies the database safely, even while it's in use, to a backups folder beside it. Keeps the most recent copies,
+    and the last one from each day further back: every update makes one, so a busy day mustn't push out last week."""
     path = database_path(app)
     folder = os.path.join(os.path.dirname(path), "backups")
     os.makedirs(folder, exist_ok=True)
     target = os.path.join(folder, f"tracker-{datetime.now():%Y-%m-%d-%H%M%S}.db")
     with closing(sqlite3.connect(path)) as src, closing(sqlite3.connect(target)) as dst:
         src.backup(dst)
-    for old in sorted(f for f in os.listdir(folder) if f.endswith(".db"))[:-keep]:
+    copies = sorted(f for f in os.listdir(folder) if f.startswith("tracker-") and f.endswith(".db"))
+    daily = list({name[:len("tracker-2027-03-31")]: name for name in copies}.values())
+    for old in set(copies) - set(copies[-recent:]) - set(daily[-days:]):
         os.remove(os.path.join(folder, old))
     return target
 
