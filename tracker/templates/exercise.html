@@ -16,7 +16,7 @@
   <button class="button">Save exercise</button>
 </form>
 {% if exercise %}
-<form method="post" action="{{ url_for('pages.delete_exercise', exercise_id=exercise.id) }}" data-confirm="Delete {{ exercise.name }}? Past workouts keep it.">{{ ui.csrf() }}<button class="quiet danger">Delete exercise</button></form>
+<form method="post" action="{{ url_for('pages.delete_exercise', exercise_id=exercise.id) }}" data-confirm="Delete {{ exercise.name }}? Past workouts keep it{% if used %}, but it comes out of these saved workouts: {{ used|join(', ') }}{% endif %}.">{{ ui.csrf() }}<button class="quiet danger">Delete exercise</button></form>
 {% endif %}
 {% endblock %}
 {% block tabs %}{% endblock %}

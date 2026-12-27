@@ -31,7 +31,7 @@
   {% if begin.active %}<a class="start" href="{{ url_for('pages.workout', workout_id=begin.active.id) }}"><span>{{ ui.icon('workout') }}</span>Continue</a>
   {% else %}<button type="button" class="start" data-start aria-haspopup="dialog" aria-label="Start a workout"><span>{{ ui.icon('plus') }}</span>Start</button>{% endif %}
   {{ tab('stats', 'Stats', ['stats']) }}
-  {{ tab('extra', 'Extra', ['extra', 'archived', 'history', 'past_workout', 'updates.page', 'connect.connections']) }}
+  {{ tab('extra', 'Extra', ['extra', 'edit_workouts', 'archived', 'history', 'past_workout', 'updates.page', 'connect.connections']) }}
 </nav>
 {% if not begin.active %}
 <dialog class="sheet" data-start-list aria-labelledby="start-title">

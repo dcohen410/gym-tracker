@@ -19,7 +19,7 @@ CSP = ("default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'n
        "frame-ancestors 'none'; form-action 'self'")
 
 ERRORS = {
-    400: ("Something wasn't right with that request", "Go back, reload the page and try again."),
+    400: ("Something wasn't right with that request", "Go to Workouts and try again from there."),
     403: ("You're not signed in", "Set LOGIN_USER and LOGIN_PASSWORD_HASH, or DEV_LOGIN on this computer."),
     404: ("Page not found", "It may have been deleted."),
     405: ("That page can't be opened this way", "Go back and use the button on the page."),
@@ -101,7 +101,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     @app.errorhandler(CSRFError)
     def _csrf(_e):
         return render_template("error.html", title="This page had expired",
-                               message="Go back, reload the page and try again."), 400
+                               message="Go to Workouts and try again from there."), 400
 
     for code, (title, message) in ERRORS.items():
         app.register_error_handler(code, lambda _e, t=title, m=message, c=code: (
@@ -135,7 +135,7 @@ def create_app(overrides: dict | None = None) -> Flask:
 
     @app.cli.command("backup")
     def backup():
-        """Copies the database to a backups folder beside it, keeping the last 30."""
+        """Copies the database to a backups folder beside it, keeping the last 10 and one a day for 30 days."""
         click.echo(f"Saved {db.backup(app)}")
 
     @app.cli.command("new-migration")

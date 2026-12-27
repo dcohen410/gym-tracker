@@ -29,7 +29,8 @@ def test_a_whole_workout(client, gym, db):
     assert r.location == f"/workout/{w.id}" and w.focus == "Chest"
     body = {"rep_range": "low", "sets": 4, "weight": 62.5, "one_rep_max": None}
     r = client.post(f"/entries/{w.entries[0].id}", json=body)
-    assert r.json == {"new_best": False, "done": True, "bests": {"low": 62.5}}
+    assert r.json == {"new_best": False, "done": True, "bests": {"low": 62.5},
+                      "now": {"rep_range": "low", "weight": 62.5, "one_rep_max": None}}
     assert client.post(f"/entries/{w.entries[0].id}", json={**body, "sets": 99}).status_code == 422
     assert client.post(f"/entries/{w.entries[0].id}", json=[1]).status_code == 400
     assert client.post(f"/workout/{w.id}/finish").location == f"/history/{w.id}"
@@ -144,6 +145,13 @@ def test_plain_http_goes_to_https():
     assert client.get("/login?next=/stats").location == "https://exercise.example.com/login?next=/stats"
     assert client.get("/healthz").status_code == 200
     assert client.get("/login", headers={"X-Forwarded-Proto": "https"}).status_code == 200
+
+
+@pytest.mark.parametrize("after, lands", [("/stats?exercise=2", "/stats?exercise=2"), ("//evil.example", "/"), ("/\t/evil.example", "/"),
+                                          ("/\n/evil.example", "/"), ("/\\evil.example", "/"), ("https://evil.example", "/"), (None, "/")])
+def test_signing_in_never_leads_to_another_site(app, after, lands):
+    with app.test_request_context():
+        assert auth._safe_next(after) == lands
 
 
 def test_sign_in(monkeypatch):

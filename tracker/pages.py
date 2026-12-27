@@ -210,16 +210,29 @@ def workout_exercises(workout_id):
                            locked={e.exercise_id for e in workout.done})
 
 
+def _changed_elsewhere(sent: dict, now: dict) -> bool:
+    """Whether Claude, or another phone, has changed this since the page last knew it. The page sends every state the
+    server may have from it, as an answer can get lost on the way back."""
+    was = sent.get("was")
+    return isinstance(was, list) and not any(
+        isinstance(w, dict) and all(w.get(name) == value for name, value in now.items()) for w in [*was, sent])
+
+
 @bp.post("/entries/<int:entry_id>")
 def save_entry(entry_id):
-    """The workout page saves here as numbers are entered."""
+    """The workout page saves here as numbers are entered. When it's told no, it loads again and shows what's flashed."""
     db = get_db()
     entry = db.get(Entry, entry_id)
     if entry is None:
-        return {"error": "This exercise isn't in the workout any more. Reload the page."}, 404
+        flash("That exercise isn't in the workout any more, so your last change wasn't saved.", "bad")
+        return {"error": "This exercise isn't in the workout any more."}, 404
     sent = request.get_json(silent=True)
     if not isinstance(sent, dict):
-        return {"error": "That didn't save. Reload the page and try again."}, 400
+        return {"error": "That didn't save. Try again."}, 400
+    now = lambda: {name: getattr(entry, name) for name in ("rep_range", "weight", "one_rep_max")}
+    if _changed_elsewhere(sent, now()):
+        flash(f"{entry.exercise.name} was changed somewhere else, so your last change to it wasn't saved. This is the latest.", "bad")
+        return {"error": "This was changed somewhere else."}, 409
     # The sets an older workout has stay, unless all its numbers are cleared.
     sets = sent.get("sets", entry.sets if (sent.get("weight"), sent.get("one_rep_max")) != (None, None) else None)
     try:
@@ -231,7 +244,7 @@ def save_entry(entry_id):
         db.rollback()
         return {"error": str(e)}, 422
     db.commit()
-    return {"new_best": new_best, "done": entry.done,
+    return {"new_best": new_best, "done": entry.done, "now": now(),
             "bests": training.bests(db, [entry.exercise_id]).get(entry.exercise_id, {})}
 
 
@@ -240,17 +253,21 @@ def save_cardio(workout_id):
     db = get_db()
     workout = db.get(Workout, workout_id)
     if workout is None:
-        return {"error": "This workout has been deleted. Go back and start another."}, 404
+        return {"error": "This workout has been deleted."}, 404
     sent = request.get_json(silent=True)
     if not isinstance(sent, dict):
-        return {"error": "That didn't save. Reload the page and try again."}, 400
+        return {"error": "That didn't save. Try again."}, 400
+    now = lambda: {"cardio": workout.cardio, "minutes": workout.cardio_minutes}
+    if _changed_elsewhere(sent, now()):
+        flash("The cardio was changed somewhere else, so your last change to it wasn't saved. This is the latest.", "bad")
+        return {"error": "This was changed somewhere else."}, 409
     try:
         training.log_cardio(db, workout, sent.get("cardio"), sent.get("minutes"))
     except Problem as e:
         db.rollback()
         return {"error": str(e)}, 422
     db.commit()
-    return {"new_best": False, "done": bool(workout.cardio_minutes), "bests": {}}
+    return {"new_best": False, "done": bool(workout.cardio_minutes), "now": now(), "bests": {}}
 
 
 @bp.post("/workout/<int:workout_id>/finish")
@@ -452,7 +469,7 @@ def exercise(exercise_id):
             db.rollback()
             flash(str(e), "bad")
     return render_template("exercise.html", exercise=exercise, form=form, choices=training.group_choices(db),
-                           chosen={g.casefold() for g in form["groups"]})
+                           chosen={g.casefold() for g in form["groups"]}, used=training.saved_with(db, exercise) if exercise else [])
 
 
 @bp.route("/exercises/increments", methods=["GET", "POST"])

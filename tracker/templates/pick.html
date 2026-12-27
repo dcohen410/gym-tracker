@@ -17,7 +17,7 @@
 <div class="empty"><p>There are no exercises to choose from yet.</p><a class="button" href="{{ url_for('pages.exercise') }}">Add an exercise</a></div>
 {% else %}
 {% set shown = loaded|rejectattr('hidden')|list %}
-<form method="post" data-pick {{ 'data-editing' if editing }} {% if saved %}data-saved="{{ saved.exercises|map(attribute='id')|list|tojson }}"{% endif %}>
+<form method="post" data-pick {% if editing %}data-editing="{{ 'unsaved' if request.method == 'POST' }}"{% endif %} {% if saved %}data-saved="{{ saved.exercises|map(attribute='id')|list|tojson }}"{% endif %}>
   {{ ui.csrf() }}
   {% if editing %}<div class="field"><label for="name">Name</label><input id="name" name="name" value="{{ name }}" maxlength="80" required autocomplete="off" enterkeyhint="done"></div>{% endif %}
   {% if shown %}

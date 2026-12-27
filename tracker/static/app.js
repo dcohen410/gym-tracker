@@ -10,9 +10,11 @@
   // ---------- opening without a signal: sw.js shows the copy of the workout under way that's kept here ----------
   const canKeep = "caches" in window, offline = "offline" in document.body.dataset;
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-  if (canKeep && $("[data-start], [data-sign-in]")) {   // nothing's under way, or signed out: leave no copy behind
-    caches.delete("workout");
-    try { Object.keys(localStorage).filter((k) => k.startsWith("saved:")).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage is off */ }
+  const begin = $("[data-start]");   // the menu's Start button: there when nothing's under way
+  if (begin || $("[data-sign-in]")) {   // leave no copy behind, and once it's over nothing else: the next workout can get the same ids
+    if (canKeep) caches.delete("workout");
+    const old = begin ? /^(saved:|unsaved:|on:|rest$)/ : /^saved:/;
+    try { Object.keys(localStorage).filter((k) => old.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage is off */ }
   }
   // The page for when there's no connection can't ask the server which look was chosen.
   try {
@@ -33,6 +35,24 @@
   if ($("[data-updating]")) setInterval(async () => {
     try { if ((await fetch(location.href)).ok) location.reload(); } catch (e) { /* still restarting */ }
   }, 10000);
+
+  // ---------- coming back to a page that was left open: show what Claude, or another phone, has changed since ----------
+  const parsed = async (page) => new DOMParser().parseFromString(await page.text(), "text/html");
+  if (!$("[data-slides]")) {   // a workout looks for itself, in refresh()
+    const entered = (page) => $$("input:not([type=hidden], [type=password]), select", page).map((i) => [i.name, i.value, i.checked]).join();
+    const words = (page) => {
+      $$("script, noscript", page).forEach((el) => el.remove());   // Cloudflare can add the first; the second reads differently here
+      return page.body.textContent;
+    };
+    const was = entered(document), said = words(document);
+    document.addEventListener("visibilitychange", async () => {
+      if (document.hidden || $(".notice.bad") || entered(document) !== was) return;   // something's half done, so leave it
+      try {
+        const page = await fetch(location.href), now = page.ok && !page.redirected && await parsed(page);
+        if (now && (entered(now) !== was || words(now) !== said)) location.reload();
+      } catch (e) { /* no signal: it stays as it is */ }
+    });
+  }
 
   // ---------- Stats: the weight graph ----------
   $("[data-choose]")?.addEventListener("change", (e) => e.currentTarget.submit());
@@ -61,7 +81,6 @@
   }
 
   // ---------- the menu's Start a workout ----------
-  const begin = $("[data-start]");
   if (begin) {
     const list = $("[data-start-list]");
     begin.addEventListener("click", () => list.showModal());
@@ -90,7 +109,7 @@
 
     // Editing a workout: don't lose changes by going back.
     if ("editing" in pick.dataset) {
-      let changed = false;
+      let changed = pick.dataset.editing === "unsaved";
       ["input", "change", "pointerup", "keydown"].forEach((what) => pick.addEventListener(what, (e) => {
         if (what[0] === "p" || what[0] === "k" ? e.target.closest("[data-move]") : true) changed = true;
       }));
@@ -171,7 +190,7 @@
       }
       button.disabled = false;
     });
-    look().catch(() => show("Couldn't check this phone's alerts. Check your connection, then reload the page."));
+    look().catch(() => show("Couldn't check this phone's alerts. Check your connection, then open this page again."));
   }
 
   // ---------- the workout ----------
@@ -313,14 +332,15 @@
       alertIn(end - Date.now());
     });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { awake = null; if (end) draw(); } });
-    if (finish) finish.addEventListener("submit", () => store.drop("rest"));
+    // Finishing or discarding the workout ends the rest, and its alert.
+    [finish, $(".options form")].forEach((form) => form.addEventListener("submit", (e) => { if (!e.defaultPrevented) stop(); }));
     if (end) { told = end > Date.now(); run(); }
   }
 
 
   // Each exercise saves itself. What hasn't reached the server is kept on the phone and sent again.
   const savers = all.filter((slide) => slide.dataset.save).map((slide) => {
-    const key = "unsaved:" + slide.dataset.entry, sent = "saved:" + slide.dataset.entry, status = $("[data-status]", slide);
+    const key = (finish ? "unsaved:" : "edit:") + slide.dataset.entry, sent = "saved:" + slide.dataset.entry, status = $("[data-status]", slide);
     let timer = null, sending = null;
 
     const choice = slide.dataset.choice, inputs = $$("[data-field]:not([data-text])", slide), note = $("[data-text]", slide);
@@ -328,6 +348,13 @@
     const read = () => ({ [choice]: chosen(), ...Object.fromEntries(inputs.map((i) => [i.dataset.field, number(i.value)])),
       ...(note && note.value !== note.defaultValue && { note: note.value }) });   // it belongs to the exercise, so only when changed here
     const say = (text, kind = "") => { status.textContent = text; status.className = "saving " + kind; };
+
+    // Sent with every save, so the server can tell when Claude or another phone has changed this: what it last had,
+    // then whatever's been sent since, as that can arrive without its answer getting back.
+    const values = (from) => Object.fromEntries([choice, ...inputs.map((i) => i.dataset.field)].map((name) => [name, from[name] ?? null]));
+    let known = [values({ [choice]: $$("input[type=radio]", slide).find((r) => r.defaultChecked)?.value,
+      ...Object.fromEntries(inputs.map((i) => [i.dataset.field, number(i.defaultValue)])) })];
+    const add = (body) => { if (JSON.stringify(known.at(-1)) !== JSON.stringify(values(body))) known.push(values(body)); };
 
     function saved(answer) {
       $$("[data-best]", slide).forEach((el) => {
@@ -342,8 +369,9 @@
     }
 
     async function post() {
-      const body = store.get(key) || JSON.stringify(read());
+      const body = store.get(key) || JSON.stringify({ ...read(), was: known });
       let response, answer;
+      add(JSON.parse(body));
       try {
         response = await fetch(slide.dataset.save, {
           method: "POST", body, keepalive: true, headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
@@ -353,15 +381,26 @@
         say("No connection. Kept on this phone until it's back.", "bad");
         return false;
       }
-      if (!answer) {   // signed out, or the server is restarting
-        say("Not saved yet. Reload the page to try again.", "bad");
+      if (!answer) {
+        say(response.redirected || response.status === 400 ? "You're signed out. Go back and sign in, and this will be saved."
+          : "Not saved yet. Trying again in a moment.", "bad");   // the server is restarting
+        return false;
+      }
+      if (response.status === 409 || response.status === 404) {   // changed or taken out by Claude or another phone
+        store.drop(key);
+        say(answer.error, "bad");
+        location.reload();
         return false;
       }
       const changedSince = store.get(key) !== null && store.get(key) !== body;
       if (!changedSince) store.drop(key);
       if (!response.ok) { say(answer.error, "bad"); return false; }
       if (finish) store.set(sent, body);
-      if (changedSince) return post();
+      known = [values(answer.now)];   // it rounds
+      if (changedSince) {
+        store.set(key, JSON.stringify({ ...JSON.parse(store.get(key)), was: known }));
+        return post();
+      }
       saved(answer);
       return true;
     }
@@ -382,21 +421,36 @@
         say("Use numbers only, like 62.5.", "bad");
         return;
       }
-      store.set(key, JSON.stringify(now));
+      store.set(key, JSON.stringify({ ...now, was: known }));
       clearTimeout(timer);
       timer = setTimeout(send, wait);
     }
 
-    const unsent = store.get(key), kept = unsent || (offline && store.get(sent));   // the offline copy may be older
+    const unsent = store.get(key), arrived = offline && store.get(sent), kept = unsent || arrived;   // the offline copy may be older
+    if (arrived) add(JSON.parse(arrived));
     if (kept) {
-      const was = JSON.parse(kept);
-      $$("input[type=radio]", slide).forEach((r) => { r.checked = r.value === was[choice]; });
-      inputs.forEach((i) => { i.value = was[i.dataset.field] ?? ""; });
-      if (note && was.note !== undefined) note.value = was.note;
-      if (was.one_rep_max) $("details", slide).open = true;
+      const typed = JSON.parse(kept);
+      if (unsent && typed.was) known = typed.was;
+      $$("input[type=radio]", slide).forEach((r) => { r.checked = r.value === typed[choice]; });
+      inputs.forEach((i) => { i.value = typed[i.dataset.field] ?? ""; });
+      if (note && typed.note !== undefined) note.value = typed.note;
+      if (typed.one_rep_max) $("details", slide).open = true;
       if (inputs.some((i) => i.value)) $(`[data-did="${slide.dataset.entry}"]`).hidden = false;
       if (unsent) send();
     }
+
+    // Where + starts an empty weight, so there's less tapping: last time's in that range, or the best, or failing those the
+    // nearest range's. A new exercise goes by its increment: 20 kg if that's 5, 4 if it's 1.
+    const NEAREST = { high: ["high", "medium", "low"], medium: ["medium", "high", "low"], low: ["low", "medium", "high"],
+      "1rm": ["1rm", "low", "medium", "high"] };
+    const startAt = (range, step) => {
+      for (const r of NEAREST[range]) {
+        const before = ["last", "best"].map((what) => Number($(`[data-${what}="${r}"]`, slide)?.textContent))
+          .filter((kg) => kg >= 0);   // a dash isn't
+        if (before.length) return before.find((kg) => kg > 0) || step;   // it was body weight
+      }
+      return 4 * step;
+    };
 
     slide.addEventListener("input", () => changed(600));
     slide.addEventListener("click", (e) => {
@@ -408,10 +462,7 @@
       let next;
       if (now === null || Number.isNaN(now)) {
         if (by < 0 && !weight) return undefined;
-        // An empty weight starts from last time's in that range, or the best, so there's less tapping.
-        const range = input.dataset.field === "one_rep_max" ? "1rm" : chosen();
-        const before = [$(`[data-last="${range}"]`, slide), $(`[data-best="${range}"]`, slide)].map((el) => Number(el?.textContent));
-        next = by < 0 ? 0 : input.dataset.field === "minutes" ? 10 : before.find((kg) => kg > 0) || (before.includes(0) ? step : 20);
+        next = by < 0 ? 0 : input.dataset.field === "minutes" ? 10 : startAt(weight ? chosen() : "1rm", step);
       } else next = Math.round((now + by * step) * 100) / 100;
       input.value = next > 0 || (weight && next === 0) ? next : "";
       return changed(600);
@@ -424,7 +475,7 @@
   const sendWaiting = () => Promise.all(savers.filter((s) => s.waiting()).map((s) => s.send()));
   window.addEventListener("online", sendWaiting);
   setInterval(() => { if (navigator.onLine) sendWaiting(); }, 15000);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) sendWaiting(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) sendWaiting(); else if (finish) refresh(true); });
 
   // Leaving straight after a tap: let it save first, so the next page is right.
   document.addEventListener("click", async (e) => {
@@ -435,16 +486,30 @@
     location.href = link.href;
   });
 
-  if (finish && canKeep && !offline) (async () => {
-    const before = all.map((s) => "saved:" + s.dataset.entry).map((k) => [k, store.get(k)]);
+  // Fetches the workout again. It's the copy to open without a signal, and on coming back to the app it shows whether
+  // Claude, or another phone, has changed anything since.
+  async function refresh(back) {
+    if (back) await sendWaiting();
+    const shown = (root) => $$(".slide[data-save]", root).map((slide) => [slide.dataset.entry, $("input[type=radio]:checked", slide)?.value,
+      ...$$("h1, .aim", slide).map((el) => el.textContent), ...$$(".stepper", slide).map((el) => el.dataset.step),
+      ...$$("[data-field]", slide).map((i) => number(i.value) || i.value)].join()).join(" ");
+    const settled = () => !savers.some((s) => s.waiting() || s.bad()) && shown(document);
+    const before = settled(), sent = all.map((s) => "saved:" + s.dataset.entry).map((k) => [k, store.get(k)]);
     try {
       const page = await fetch(location.pathname);
+      if (back && page.status === 404) { location.replace("/"); return; }   // deleted
       if (!page.ok || page.redirected) return;
-      await caches.delete("workout");
-      await (await caches.open("workout")).put(location.pathname, page);
-      before.forEach(([k, was]) => { if (store.get(k) === was) store.drop(k); });   // the copy has these
+      const now = await parsed(page.clone());
+      if (!$("[data-finish]", now)) { location.replace($(".work-head a", now).getAttribute("href")); return; }   // finished
+      if (canKeep) {
+        await caches.delete("workout");
+        await (await caches.open("workout")).put(location.pathname, page);
+        sent.forEach(([k, was]) => { if (store.get(k) === was) store.drop(k); });   // the copy has these
+      }
+      if (back && before && before === settled() && before !== shown(now)) location.reload();
     } catch (e) { /* no signal: the last copy stays */ }
-  })();
+  }
+  if (finish && canKeep && !offline) refresh();
 
   if (finish) finish.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -452,7 +517,6 @@
     const stuck = savers.findIndex((s) => s.waiting() || s.bad());
     if (stuck >= 0) return go(stuck);   // its message says what's wrong
     store.drop(last);
-    store.drop("rest");
     return finish.submit();
   });
 
