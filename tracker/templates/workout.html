@@ -44,13 +44,13 @@
       {% endfor %}
     </fieldset>
 
-    {{ stepper(e.id, 'sets', 'Sets', e.sets, 1, 'numeric') }}
-    {{ stepper(e.id, 'weight', 'Max weight, kg', e.weight, e.exercise.increment, 'decimal') }}
-
     <details class="one-rep" {{ 'open' if e.one_rep_max }}>
       <summary>1 rep max <span class="muted">Best <span data-best="1rm">{{ best.get('1rm')|kg or '–' }}</span> kg</span>{{ ui.icon('down') }}</summary>
       {{ stepper(e.id, 'one_rep_max', '1 rep max, kg', e.one_rep_max, e.exercise.increment, 'decimal') }}
     </details>
+
+    {{ stepper(e.id, 'sets', 'Sets', e.sets, 1, 'numeric') }}
+    {{ stepper(e.id, 'weight', 'Max weight, kg', e.weight, e.exercise.increment, 'decimal') }}
 
     <p class="saving" data-status role="status"></p>
     {% if not loop.last %}<button type="button" class="button next" data-next>Next: {{ loop.nextitem.exercise.name }}</button>
