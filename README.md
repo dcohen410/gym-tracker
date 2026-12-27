@@ -22,7 +22,10 @@ wanted something simple to replace the good old days of a notebook, but with the
 give you.
 
 **It's all vibe coded,** built with [Claude Code](https://claude.com/claude-code). It has automatic tests and I use
-it myself, but have a look through the code before you rely on it.
+it myself.
+
+Feel free to fork it and make it your own, or
+[suggest any changes](https://github.com/dcohen410/gym-tracker/issues/new) you think everyone might like to have.
 
 ## What it does
 
