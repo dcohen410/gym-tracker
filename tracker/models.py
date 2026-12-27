@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .db import Base
 
 RANGES = {"high": "High", "medium": "Medium", "low": "Low"}
+REPS = {"high": "13+", "medium": "6–12", "low": "1–5"}   # the usual ranges for endurance, size and strength
 CARDIO = ("Walk", "Run", "Ride", "Elliptical", "Row", "Stair Climber")
 
 # What a workout can focus on, and the muscles in each.

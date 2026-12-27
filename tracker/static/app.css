@@ -188,7 +188,8 @@ button { cursor: pointer; touch-action: manipulation; }
 .ranges legend { color: var(--muted); font-weight: 400; margin-bottom: 8px; }
 .ranges label { position: relative; cursor: pointer; }
 .tile { display: grid; justify-items: center; padding: 10px 4px 13px; border-radius: 18px; background: linear-gradient(var(--plate) 0 0) bottom / 100% 5px no-repeat var(--surface); }
-.tile-name { font-weight: 600; }
+.tile-name { font-weight: 600; line-height: 1.25; }
+.tile-reps { font-size: 14px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .tile-best { font: 800 28px/1.2 var(--round); font-variant-numeric: tabular-nums; }
 .tile-unit { font-size: 14px; line-height: 1.2; }
 .tile-last { width: 100%; margin-top: 8px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, currentColor 28%, transparent); text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; }

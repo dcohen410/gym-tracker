@@ -40,7 +40,7 @@
       <legend>Rep range, your best and last time, kg</legend>
       {% for key, label in RANGES.items() %}
       <label class="r-{{ key }}"><input type="radio" name="range-{{ e.id }}" value="{{ key }}" {{ 'checked' if e.rep_range == key }}>
-        <span class="tile"><span class="tile-name">{{ label }}</span><span class="tile-best" data-best="{{ key }}">{{ best.get(key)|kg or '–' }}</span><span class="tile-unit">best</span><span class="tile-last">Last <span data-last="{{ key }}">{{ before.get(key)|kg or '–' }}</span></span></span></label>
+        <span class="tile"><span class="tile-name">{{ label }}</span><span class="tile-reps">{{ REPS[key] }} reps</span><span class="tile-best" data-best="{{ key }}">{{ best.get(key)|kg or '–' }}</span><span class="tile-unit">best</span><span class="tile-last">Last <span data-last="{{ key }}">{{ before.get(key)|kg or '–' }}</span></span></span></label>
       {% endfor %}
     </fieldset>
 

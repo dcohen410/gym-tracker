@@ -10,7 +10,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import auth, db, training
 from .config import load_config
-from .models import RANGES
+from .models import RANGES, REPS
 
 csrf = CSRFProtect()
 
@@ -108,6 +108,7 @@ def create_app(overrides: dict | None = None) -> Flask:
             render_template("error.html", title=t, message=m), c))
 
     app.jinja_env.globals["RANGES"] = RANGES
+    app.jinja_env.globals["REPS"] = REPS
     app.jinja_env.globals["THEMES"] = training.THEMES
 
     @app.template_filter("kg")

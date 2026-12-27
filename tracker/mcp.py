@@ -10,7 +10,7 @@ from flask import Blueprint, abort, current_app, request, url_for
 
 from . import connect, training, updates
 from .db import get_db
-from .models import AREAS, CARDIO, RANGES, Entry, Exercise, SavedWorkout, Workout
+from .models import AREAS, CARDIO, RANGES, REPS, Entry, Exercise, SavedWorkout, Workout
 from .training import Problem
 
 bp = Blueprint("mcp", __name__)
@@ -400,7 +400,8 @@ TOOLS = {
                                                                          required=("exercise_id",)),
         "Takes an exercise out of a workout, with anything logged for it."),
     "log_exercise": (log_exercise, SAME_AGAIN, _schema({
-        "workout_id": WORKOUT, "exercise_id": ID, "rep_range": {"type": "string", "enum": list(RANGES)},
+        "workout_id": WORKOUT, "exercise_id": ID, "rep_range": {"type": "string", "enum": list(RANGES),
+            "description": ", ".join(f"{r} is {REPS[r]} reps" for r in RANGES)},
         "sets": {"type": ["integer", "null"], "description": "Sets completed. null clears it."},
         "max_weight_kg": KG, "one_rep_max_kg": KG}, required=("exercise_id",)),
         "Logs or corrects how an exercise went in a workout. Only what's given changes. Says if it's a new best."),
