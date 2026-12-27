@@ -3,10 +3,10 @@
 {% block head %}{% call ui.head('Workouts') %}<a class="quiet" href="{{ url_for('pages.exercises') }}">Exercises</a>{% endcall %}{% endblock %}
 {% block content %}
 {% if active %}
-<a class="big-button" href="{{ url_for('pages.workout', workout_id=active.id) }}"><span>Continue {{ active.title }}
+<a class="begin now" href="{{ url_for('pages.workout', workout_id=active.id) }}"><span>Continue {{ active.title }}
   <small>{{ active.done|length }} of {{ active.entries|length }} exercises done</small></span>{{ ui.icon('next') }}</a>
 {% elif has_exercises %}
-<a class="big-button" href="{{ url_for('pages.new_workout') }}">New workout{{ ui.icon('plus') }}</a>
+<a class="begin" href="{{ url_for('pages.new_workout') }}">New workout{{ ui.icon('plus') }}</a>
 {% else %}
 <div class="empty"><p>Add the exercises you do, then start your first workout.</p>
   <a class="button" href="{{ url_for('pages.exercise') }}">Add an exercise</a></div>
