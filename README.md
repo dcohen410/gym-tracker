@@ -1,0 +1,183 @@
+<div align="center">
+
+<img src="tracker/static/icon.svg" width="88" alt="">
+
+# Gym Tracker
+
+**A self-hosted gym tracking app that's quick to use between sets.**<br>
+Your phone, your server, your data. One container, one SQLite file.
+
+[![Tests](https://github.com/dcohen410/gym-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/dcohen410/gym-tracker/actions/workflows/tests.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-1757b8)](LICENSE)
+![Self-hosted](https://img.shields.io/badge/self--hosted-Docker-c8202f)
+
+<img src="docs/images/screens.webp" alt="Four screens: the workout list, logging a bench press, the weight graph, and logging in the light look">
+
+</div>
+
+## What it does
+
+- **Log with big buttons.** Swipe from exercise to exercise. Pick high, medium or low reps, tap in your sets and
+  top weight, and you're done.
+- **Know what to beat.** Your best and last time's weight sit right on the button for each rep range.
+- **Rest timer.** Two preset rests that you choose, and it keeps the screen on while it counts.
+- **Saved workouts.** Load one, or repeat any of your last 20. Drag to reorder, and skip or add exercises on the day.
+- **Notes that stick.** "Seat 4, narrow grip" shows up every time you do that exercise.
+- **Progress.** Personal bests, a weight graph for every exercise, and how consistent you've been.
+- **Works in a dead spot.** Lose signal mid-workout and it keeps logging, then catches up.
+- **Dark, light or auto,** and it installs to your home screen like an app.
+- **Talks to Claude.** The built-in MCP server lets you say "log 4 sets of bench at 80" or "how's my squat going?"
+- **Yours to take.** Download everything as a spreadsheet whenever you like.
+
+It's made for one person per install, weighs in kilograms, and logs each exercise once per workout (sets and top
+weight) rather than set by set. That's what keeps it quick.
+
+## Quick start
+
+You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose, and Git.
+
+**1. Get the code**
+
+```bash
+git clone https://github.com/dcohen410/gym-tracker.git
+cd gym-tracker
+cp .env.example .env
+```
+
+**2. Choose your sign-in**
+
+```bash
+docker compose run --rm app python tracker/passwords.py --settings
+```
+
+It asks for a username and password, then prints three lines. Paste them over the blank ones in `.env`, and set `TZ`
+to your time zone. Only a hash of the password is kept.
+
+**3. Start it**
+
+```bash
+docker compose up -d
+```
+
+Open <http://localhost:8020> and sign in. A few common exercises and workouts are there to start you off.
+
+## Use it on your phone
+
+By default only the machine it runs on can reach the tracker. To use it at the gym, it needs an `https://` address.
+
+### Cloudflare Tunnel (recommended)
+
+This is the best way to run it: you get https and an address that works anywhere, with **no ports opened on your
+router** and your home IP address kept out of sight. It's free, and you need a domain on Cloudflare.
+
+1. In the Cloudflare dashboard, create a tunnel (Zero Trust › Networks › Tunnels) and copy its token.
+2. Give the tunnel a public hostname, like `gym.example.com`, with the service `http://app:8000`.
+3. Put both in `.env`:
+   ```ini
+   PUBLIC_URL=https://gym.example.com
+   TUNNEL_TOKEN=your-tunnel-token
+   ```
+4. Start the tracker and the tunnel together:
+   ```bash
+   docker compose --profile tunnel up -d
+   ```
+
+### Something else
+
+Cloudflare isn't required. Anything that provides https and passes requests to `127.0.0.1:8020` works, such as Caddy,
+nginx, Traefik or Tailscale Serve. Set `PUBLIC_URL` to the address you'll open, make sure the proxy sends
+`X-Forwarded-Proto`, and run `docker compose up -d`. With Caddy, that's all there is to it:
+
+```
+gym.example.com {
+    reverse_proxy 127.0.0.1:8020
+}
+```
+
+### Add it to your home screen
+
+On an iPhone, open the address in Safari and choose Share › **Add to Home Screen**. On Android, use Chrome's menu ›
+**Add to Home screen**.
+
+## Connect Claude (optional)
+
+- **Claude on the web and phone:** add a custom connector with the address `https://gym.example.com/mcp` and press
+  Connect. Sign in to the tracker and press Allow. You can disconnect it in the app under Extra › Claude.
+- **Claude Code and other MCP tools:** put a long random token in `.env` as `MCP_TOKEN`, restart, then:
+  ```bash
+  claude mcp add --transport http gym-tracker https://gym.example.com/mcp --header "Authorization: Bearer YOUR_TOKEN"
+  ```
+
+## Look after it
+
+**Update**
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+Using the tunnel? Add `--profile tunnel` after `docker compose`. The database updates itself when the app starts.
+
+**Back up**
+
+```bash
+docker compose exec app flask --app wsgi backup
+docker compose cp app:/app/data/backups ./backups
+```
+
+The first command saves a copy and keeps the last 30. The second brings them out of the container, so you can keep
+one somewhere else.
+
+**Synology NAS:** [docs/nas.md](docs/nas.md) sets it up with DSM's Task Scheduler, including nightly backups and an
+**Update now** button in the app.
+
+## Settings
+
+| In `.env` | What it's for |
+| --- | --- |
+| `PUBLIC_URL` | The address you open. It has to be `https://`, except on localhost. |
+| `TZ` | Your time zone, like `Australia/Sydney`. |
+| `SECRET_KEY` | Signs your session. Made for you in step 2. |
+| `LOGIN_USER`, `LOGIN_PASSWORD_HASH` | Your sign-in. Made for you in step 2. |
+| `MCP_TOKEN` | Optional. A token for AI tools, at least 32 characters. |
+| `TUNNEL_TOKEN` | Optional. For the Cloudflare tunnel. |
+
+## Security
+
+- The password is stored as a scrypt hash, and five wrong tries lock sign-in for 15 minutes.
+- Away from localhost, it won't start without https, a secret key and a sign-in.
+- The container runs as an ordinary user with a read-only file system and no extra privileges.
+- There's no tracking, and pages load nothing from other sites.
+
+Found a problem? Please [report it privately](https://github.com/dcohen410/gym-tracker/security/advisories/new)
+rather than opening an issue.
+
+## Development
+
+Python 3.11, Flask, SQLAlchemy and SQLite, with plain JavaScript and CSS. There's no build step.
+
+```bash
+python3.11 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+DEV_LOGIN=1 .venv/bin/python run.py
+```
+
+Open <http://localhost:8020>. `DEV_LOGIN` skips the sign-in and only works on localhost. Restart after changing code.
+
+```bash
+.venv/bin/pytest -q
+```
+
+To change the database, edit `tracker/models.py`, make a migration, and read it before committing:
+
+```bash
+.venv/bin/flask --app wsgi new-migration "what changed"
+```
+
+There's a hook that checks commits for secrets. Install [gitleaks](https://github.com/gitleaks/gitleaks), then run
+`git config core.hooksPath .githooks`.
+
+## Licence
+
+[MIT](LICENSE). Use it, change it, share it.

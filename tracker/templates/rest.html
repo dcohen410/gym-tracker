@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Rest timer{% endblock %}
+{% block head %}{{ ui.head('Rest timer', url_for('pages.extra')) }}{% endblock %}
+{% block content %}
+<p class="muted">The two times offered during a workout.</p>
+<form method="post" class="stack">
+  {{ ui.csrf() }}
+  {% for label in ['First time', 'Second time'] %}
+  <div class="field"><label for="rest-{{ loop.index }}">{{ label }}</label>
+    <select id="rest-{{ loop.index }}" name="rest">{% set now = times[loop.index0] %}{% for s in choices %}<option value="{{ s }}" {{ 'selected' if s == now }}>{{ s|clock }}</option>{% endfor %}</select></div>
+  {% endfor %}
+  <button class="button">Save times</button>
+</form>
+{% endblock %}
+{% block tabs %}{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block head %}{{ ui.head(title, back) }}{% endblock %}
+{% macro choice(e, keep=False) %}
+    <label data-groups="{{ e.areas|tojson|forceescape }}" {{ 'data-keep' if keep }}>
+      <input type="checkbox" name="exercise" value="{{ e.id }}" {{ 'checked' if e.id in picked }} {{ 'disabled' if locked and e.id in locked }}>
+      <span class="check">{{ ui.icon('tick') }}</span><span class="grow">{{ e.name }}</span>
+      {% if locked and e.id in locked %}<span class="muted">Logged</span>{% endif %}
+    </label>
+{% endmacro %}
+{% block content %}
+{% if not exercises %}
+<div class="empty"><p>There are no exercises to choose from yet.</p><a class="button" href="{{ url_for('pages.exercise') }}">Add an exercise</a></div>
+{% else %}
+{% set shown = loaded|rejectattr('hidden')|list %}
+<form method="post" data-pick {% if saved %}data-saved="{{ saved.exercises|map(attribute='id')|list|tojson }}"{% endif %}>
+  {{ ui.csrf() }}
+  {% if shown %}
+  <fieldset class="picks">
+    <legend>Exercises</legend>
+    {% for e in shown %}{% if locked is none %}<div class="movable">{{ choice(e, True) }}<button type="button" data-move aria-label="Move {{ e.name }}. Drag it, or press the up and down arrows">{{ ui.icon('move') }}</button></div>{% else %}{{ choice(e, True) }}{% endif %}{% endfor %}
+    <p class="visually-hidden" data-moved role="status"></p>
+  </fieldset>
+  <h2>Add more</h2>
+  {% endif %}
+  <fieldset class="chips">
+    <legend>Focus</legend>
+    {% for a in areas %}
+    <label><input type="checkbox" name="focus" value="{{ a }}" {{ 'checked' if a in focus }}><span>{{ a }}</span></label>
+    {% endfor %}
+  </fieldset>
+  <p class="muted" data-pick-hint hidden>{{ 'Choose another focus to see more exercises.' if shown else 'Choose a focus to see its exercises.' }}</p>
+  <fieldset class="picks" data-pick-more>
+    <legend>{{ 'More exercises' if shown else 'Exercises' }}</legend>
+    {% for e, used in exercises if e not in shown %}{{ choice(e) }}{% endfor %}
+  </fieldset>
+  {% if naming %}
+  <div class="field name"><label for="name">Save it as (optional)</label>
+    <input id="name" name="name" value="{{ name }}" maxlength="80" autocomplete="off" enterkeyhint="done" aria-describedby="name-help">
+    <p class="muted" id="name-help">Give it a name to keep it in Saved workouts. Without one, it's in Previous workouts once you finish.</p></div>
+  {% endif %}
+  <div class="dock">
+    {% if saved %}<label class="update" data-update hidden><input type="checkbox" name="update" value="1"><span class="check">{{ ui.icon('tick') }}</span><span>Save these changes for next time</span></label>{% endif %}
+    <button class="button" data-pick-go>{{ button }}</button>
+    {% if saved %}<button class="quiet only" name="only" value="1" data-update hidden>Save without starting</button>{% endif %}
+  </div>
+</form>
+{% if saved %}
+<details class="manage">
+  <summary>Rename, {{ 'unarchive' if saved.archived else 'archive' }} or delete{{ ui.icon('down') }}</summary>
+  <form method="post" action="{{ url_for('pages.rename_saved', saved_id=saved.id) }}" class="stack">{{ ui.csrf() }}
+    <div class="field"><label for="rename">Name</label><input id="rename" name="name" value="{{ saved.name }}" maxlength="80" required autocomplete="off"></div>
+    <button class="button">Save name</button></form>
+  <form method="post" action="{{ url_for('pages.archive_saved', saved_id=saved.id, away=not saved.archived) }}">{{ ui.csrf() }}<button class="quiet">{{ 'Unarchive' if saved.archived else 'Archive' }} saved workout</button></form>
+  <form method="post" action="{{ url_for('pages.delete_saved', saved_id=saved.id) }}" data-confirm="Delete {{ saved.name }} from your saved workouts? History keeps the workouts you did.">{{ ui.csrf() }}<button class="quiet danger">Delete saved workout</button></form>
+</details>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block tabs %}{% endblock %}

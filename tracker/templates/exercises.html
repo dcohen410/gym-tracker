@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Exercises{% endblock %}
+{% block head %}{% call ui.head('Exercises', url_for('pages.home')) %}<a class="quiet" href="{{ url_for('pages.exercise') }}">Add</a>{% endcall %}{% endblock %}
+{% block content %}
+{% if exercises %}
+<ul class="rows go">
+  {% for e in exercises %}
+  <li><a href="{{ url_for('pages.exercise', exercise_id=e.id) }}"><strong>{{ e.name }}</strong><span class="muted">{{ e.groups|map(attribute='name')|join(', ') }}</span></a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty"><p>No exercises yet.</p><a class="button" href="{{ url_for('pages.exercise') }}">Add an exercise</a></div>
+{% endif %}
+{% endblock %}

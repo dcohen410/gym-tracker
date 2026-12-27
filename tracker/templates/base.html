@@ -1,0 +1,49 @@
+{% import "_ui.html" as ui with context %}<!doctype html>
+{% set look = theme() %}<html lang="en-AU" data-theme="{{ look }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{% endblock %} | Exercise</title>
+  <meta name="csrf" content="{{ csrf_token() }}">
+  {% if look != 'dark' %}<meta name="theme-color" content="#f1f3f7" {% if look == 'auto' %}media="(prefers-color-scheme: light)"{% endif %}>{% endif %}
+  {% if look != 'light' %}<meta name="theme-color" content="#0f151e" {% if look == 'auto' %}media="(prefers-color-scheme: dark)"{% endif %}>{% endif %}
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Exercise">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}" crossorigin="use-credentials">
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% macro notices() %}{% for kind, message in get_flashed_messages(with_categories=true) %}
+<p class="notice {{ 'bad' if kind == 'bad' }}" role="{{ 'alert' if kind == 'bad' else 'status' }}">{{ message }}</p>{% endfor %}{% endmacro %}
+{% block page %}
+<main>{% block head %}{% endblock %}{{ notices() }}{% block content %}{% endblock %}</main>
+{% endblock %}
+{% block tabs %}
+{% macro tab(name, label, ends) %}<a href="{{ url_for('pages.' + name) }}" {% if (request.endpoint or '').replace('pages.', '') in ends %}aria-current="page"{% endif %}>{{ ui.icon('workout' if name == 'home' else name) }}{{ label }}</a>{% endmacro %}
+{% set begin = start_choices() %}
+<nav class="tabs" aria-label="Main menu">
+  {{ tab('home', 'Workouts', ['home', 'exercises', 'exercise']) }}
+  {{ tab('records', 'Records', ['records', 'choose_records']) }}
+  {% if begin.active %}<a class="start" href="{{ url_for('pages.workout', workout_id=begin.active.id) }}"><span>{{ ui.icon('workout') }}</span>Continue</a>
+  {% else %}<button type="button" class="start" data-start aria-haspopup="dialog" aria-label="Start a workout"><span>{{ ui.icon('plus') }}</span>Start</button>{% endif %}
+  {{ tab('stats', 'Stats', ['stats']) }}
+  {{ tab('extra', 'Extra', ['extra', 'archived', 'history', 'past_workout', 'updates.page', 'connect.connections']) }}
+</nav>
+{% if not begin.active %}
+<dialog class="sheet" data-start-list aria-labelledby="start-title">
+  <h2 id="start-title">Start a workout</h2>
+  <a class="button" href="{{ url_for('pages.new_workout') }}">New workout</a>
+  {% if begin.saved %}<h3>Saved workouts</h3>
+  <ul class="rows">{% for w in begin.saved %}<li><a href="{{ url_for('pages.new_workout', saved=w.id) }}"><strong>{{ w.name }}</strong></a></li>{% endfor %}</ul>{% endif %}
+  {% if begin.previous %}<h3>Previous workouts</h3>
+  <ul class="rows">{% for w in begin.previous %}<li><a class="row-top" href="{{ url_for('pages.new_workout', **{'from': w.id}) }}"><strong>{{ w.title }}</strong><time datetime="{{ w.date }}">{{ w.date|day }}</time></a></li>{% endfor %}</ul>{% endif %}
+  <button type="button" class="quiet" data-close>Cancel</button>
+</dialog>
+{% endif %}
+{% endblock %}
+</body>
+</html>

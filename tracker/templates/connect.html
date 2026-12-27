@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Connect Claude{% endblock %}
+{% block head %}{{ ui.head('Connect Claude?') }}{% endblock %}
+{% block content %}
+<p>Claude will be able to see, add, change and delete your workouts and exercises, until you disconnect it.</p>
+<p class="muted">Only allow this if you just chose to connect the tracker in your own Claude account.</p>
+<form method="post" class="stack">
+  {{ ui.csrf() }}
+  {% for name, value in asked.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+  <button class="button" name="answer" value="allow">Allow</button>
+  <button class="quiet" name="answer" value="no">Don't allow</button>
+</form>
+{% endblock %}
+{% block tabs %}{% endblock %}

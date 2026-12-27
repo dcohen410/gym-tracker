@@ -1,0 +1,9 @@
+#!/bin/sh
+# Stops a commit that has a password, token or bank details in it.
+# Switched on once on each computer: brew install gitleaks, then git config core.hooksPath .githooks
+
+if ! command -v gitleaks >/dev/null; then
+  echo "Not committed: gitleaks checks for secrets first, and it isn't installed. Run: brew install gitleaks" >&2
+  exit 1
+fi
+exec gitleaks git --pre-commit --staged --redact --no-banner --verbose

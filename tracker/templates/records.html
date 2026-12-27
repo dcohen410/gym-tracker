@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Records{% endblock %}
+{% block head %}{% call ui.head('Records') %}{% if chosen %}<a class="quiet" href="{{ url_for('pages.choose_records') }}">Choose</a>{% endif %}{% endcall %}{% endblock %}
+{% block content %}
+{% if chosen %}<p class="muted">Your best in each rep range, in kg.</p>{% endif %}
+{% for e in chosen %}
+<section class="record"><h2>{{ e.name }}</h2>{{ ui.best_row(bests.get(e.id, {})) }}</section>
+{% else %}
+<div class="empty"><p>Choose the exercises that matter most, like bench and squat, to keep their bests here.</p>
+  {% if has_exercises %}<a class="button" href="{{ url_for('pages.choose_records') }}">Choose exercises</a>
+  {% else %}<a class="button" href="{{ url_for('pages.exercise') }}">Add an exercise</a>{% endif %}</div>
+{% endfor %}
+{% endblock %}

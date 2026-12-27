@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ workout.title }}{% endblock %}
+{% block head %}{% call ui.head(workout.title, url_for('pages.history')) %}<a class="quiet" href="{{ url_for('pages.workout', workout_id=workout.id) }}">Edit</a>{% endcall %}{% endblock %}
+{% macro change(e, what) %}{% if (e.id, what) in went.changes %}<span class="change {{ 'best' if went.changes[e.id, what].startswith('New') }}">{{ went.changes[e.id, what] }}</span>{% endif %}{% endmacro %}
+{% block content %}
+<p class="lead">{{ workout.date|day }}{% if went.exercises %}<br>{{ went.exercises }} exercise{{ 's' if went.exercises != 1 }}{% if went.sets %}, {{ went.sets }} set{{ 's' if went.sets != 1 }}{% endif %}{% if went.new_bests %}, <strong>{{ went.new_bests }} new best{{ 's' if went.new_bests != 1 }}</strong>{% endif %}{% endif %}</p>
+<ul class="rows logged">
+  {% if workout.cardio_minutes %}<li><strong>{{ workout.cardio }}</strong><span class="did-what">Cardio<b>{{ workout.cardio_minutes }} min</b></span></li>{% endif %}
+  {% for e in workout.done %}
+  <li><strong>{{ e.exercise.name }}</strong>
+    {% if e.sets or e.weight %}<span class="did-what">{{ ui.plate(e.rep_range) }}{{ RANGES[e.rep_range] }} reps{% if e.sets %}, {{ e.sets }} set{{ 's' if e.sets != 1 }}{% endif %}{% if e.weight %}<b>{{ e.weight|kg }} kg</b>{% endif %}</span>{{ change(e, 'weight') }}{% endif %}
+    {% if e.one_rep_max %}<span class="did-what">{{ ui.plate('1rm') }}1 rep max<b>{{ e.one_rep_max|kg }} kg</b></span>{{ change(e, '1rm') }}{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+<a class="button" href="{{ url_for('pages.new_workout', **{'from': workout.id}) }}">Repeat this workout</a>
+<details class="manage"><summary>Change date{{ ui.icon('down') }}</summary>
+  <form method="post" action="{{ url_for('pages.change_date', workout_id=workout.id) }}" class="stack">{{ ui.csrf() }}
+    <div class="field"><label for="date">Date</label><input id="date" name="date" type="date" value="{{ workout.date }}" min="2000-01-01" max="{{ today }}" required></div>
+    <button class="button">Save date</button></form>
+</details>
+<form method="post" action="{{ url_for('pages.delete_workout', workout_id=workout.id) }}" data-confirm="Delete this workout? Records and stats will no longer count it.">{{ ui.csrf() }}<button class="quiet danger">Delete workout</button></form>
+{% endblock %}

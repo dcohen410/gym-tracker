@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ exercise.name if exercise else 'Add an exercise' }}{% endblock %}
+{% block head %}{{ ui.head('Edit exercise' if exercise else 'Add an exercise', url_for('pages.exercises')) }}{% endblock %}
+{% block content %}
+<form method="post" class="stack">
+  {{ ui.csrf() }}
+  <div class="field"><label for="name">Name</label><input id="name" name="name" value="{{ form.name }}" maxlength="80" required autocomplete="off" {{ 'autofocus' if not exercise }}></div>
+  <fieldset class="chips"><legend>Muscle groups (choose all that apply)</legend>
+    {% for g in choices %}<label><input type="checkbox" name="group" value="{{ g }}" {{ 'checked' if g|lower in chosen }}><span>{{ g }}</span></label>{% endfor %}
+  </fieldset>
+  <div class="field"><label for="new_groups">Another muscle group (optional)</label><input id="new_groups" name="new_groups" value="{{ form.new_groups }}" autocomplete="off"></div>
+  <div class="field"><label for="increment">Weight increment, kg</label><input id="increment" name="increment" value="{{ form.increment }}" inputmode="decimal" required autocomplete="off" aria-describedby="increment-help">
+    <p class="muted" id="increment-help">How much each tap of + or − changes the weight.</p></div>
+  <div class="field"><label for="note">Note (optional)</label><input id="note" name="note" value="{{ form.note }}" maxlength="200" autocomplete="off" aria-describedby="note-help">
+    <p class="muted" id="note-help">Shown each time you do it, like "Seat 4, narrow grip".</p></div>
+  <button class="button">Save exercise</button>
+</form>
+{% if exercise %}
+<form method="post" action="{{ url_for('pages.delete_exercise', exercise_id=exercise.id) }}" data-confirm="Delete {{ exercise.name }}? Past workouts keep it.">{{ ui.csrf() }}<button class="quiet danger">Delete exercise</button></form>
+{% endif %}
+{% endblock %}
+{% block tabs %}{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}History{% endblock %}
+{% block head %}{{ ui.head('History', url_for('pages.extra')) }}{% endblock %}
+{% block content %}
+{% for month, workouts in months %}
+<h2>{{ month }}</h2>
+<ul class="rows swipe">
+  {% for w in workouts %}
+  <li><a href="{{ url_for('pages.past_workout', workout_id=w.id) }}">
+    <span class="row-top"><strong>{{ w.title }}</strong><time datetime="{{ w.date }}">{{ w.date|day }}</time></span>
+    <span class="muted">{{ w.summary }}</span></a>
+    <form method="post" action="{{ url_for('pages.delete_workout', workout_id=w.id) }}" data-confirm="Delete {{ w.title }} from {{ w.date|day }}? Records and stats will no longer count it.">{{ ui.csrf() }}<button aria-label="Delete {{ w.title }}, {{ w.date|day }}">Delete</button></form></li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty"><p>Workouts you finish are kept here.</p><a class="button" href="{{ url_for('pages.home') }}">Go to Workouts</a></div>
+{% endfor %}
+{% endblock %}

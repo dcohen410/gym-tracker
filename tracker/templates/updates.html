@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Updates{% endblock %}
+{% block head %}{{ ui.head('Updates', url_for('pages.extra')) }}{% endblock %}
+{% block content %}
+{% set busy = now.state in ('waiting', 'running') %}
+<p class="lead" role="status" {{ 'data-updating' if busy }}>{{ now.message }}{% if now.since %} <span class="muted">{{ now.since|moment }}</span>{% endif %}</p>
+{% if busy %}
+<p class="muted">This page keeps itself up to date.</p>
+{% elif now.ready %}
+<form method="post">{{ ui.csrf() }}<button class="button">Update now</button></form>
+<p class="muted">Takes the newest version from GitHub. Your data is backed up first.</p>
+{% else %}
+<p class="muted">The server isn't checking for update requests, so updates can't be started from here. Update it on the server instead, as the README says.</p>
+{% endif %}
+{% if now.changes %}
+<h2>This version</h2>
+<ul class="rows logged">{% for c in now.changes %}<li><strong>{{ c.change }}</strong><br><span class="muted">{{ c.date }}, {{ c.commit }}</span></li>{% if loop.first and not loop.last %}</ul>
+<h2>Before that</h2>
+<ul class="rows logged">{% endif %}{% endfor %}</ul>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Archived workouts{% endblock %}
+{% block head %}{{ ui.head('Archived workouts', url_for('pages.extra')) }}{% endblock %}
+{% block content %}
+{% if archived %}
+<ul class="rows archived">
+  {% for w in archived %}
+  <li><div><strong>{{ w.name }}</strong>
+    <span class="muted">{{ w.exercises|map(attribute='name')|join(', ') or 'Its exercises have been deleted' }}</span></div>
+    <form method="post" action="{{ url_for('pages.archive_saved', saved_id=w.id, away=False) }}">{{ ui.csrf() }}<button class="quiet" aria-label="Unarchive {{ w.name }}">Unarchive</button></form></li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty"><p>Nothing's archived. To put a saved workout away, open it from Workouts and choose Archive at the bottom.</p><a class="button" href="{{ url_for('pages.home') }}">Go to Workouts</a></div>
+{% endif %}
+{% endblock %}

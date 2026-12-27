@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Claude{% endblock %}
+{% block head %}{{ ui.head('Claude', url_for('pages.extra')) }}{% endblock %}
+{% block content %}
+<p>Add this address to Claude as a custom connector, then press Connect:</p>
+<p><strong>{{ address }}</strong></p>
+<h2>Connected</h2>
+{% for c in connections %}
+<form method="post" action="{{ url_for('connect.disconnect', connection_id=c.id) }}" data-confirm="Disconnect Claude? You can connect it again later.">
+  {{ ui.csrf() }}
+  <p>Connected {{ c.created|when }}, last used {{ c.renewed|when }}</p>
+  <button class="quiet danger">Disconnect</button>
+</form>
+{% else %}
+<p class="muted">Claude isn't connected this way.</p>
+{% endfor %}
+{% endblock %}

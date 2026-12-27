@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Choose exercises{% endblock %}
+{% block head %}{{ ui.head('Key exercises', url_for('pages.records')) }}{% endblock %}
+{% block content %}
+<form method="post">
+  {{ ui.csrf() }}
+  <fieldset class="picks">
+    <legend>Show on Records</legend>
+    {% for e, used in exercises %}
+    <label><input type="checkbox" name="exercise" value="{{ e.id }}" {{ 'checked' if e.key }}><span class="check">{{ ui.icon('tick') }}</span><span class="grow">{{ e.name }}</span></label>
+    {% endfor %}
+  </fieldset>
+  <div class="dock"><button class="button">Save</button></div>
+</form>
+{% endblock %}
+{% block tabs %}{% endblock %}

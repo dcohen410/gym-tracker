@@ -1,0 +1,22 @@
+# The tracker on a Synology NAS (docs/nas.md). update.sh runs it.
+name: exercise-tracker
+
+services:
+  app:
+    build: ../..
+    image: exercise-tracker-app:latest
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    environment:
+      UPDATES_PATH: /app/status
+    env_file:
+      - ${TRACKER_DIR:-/volume1/docker/exercise-tracker}/secrets.env   # PUBLIC_URL, TZ, SECRET_KEY, LOGIN_USER, LOGIN_PASSWORD_HASH, MCP_TOKEN
+    ports:
+      - "8020:8000"
+    volumes:
+      - ${TRACKER_DIR:-/volume1/docker/exercise-tracker}/data:/app/data   # the database and its backups
+      - ${TRACKER_DIR:-/volume1/docker/exercise-tracker}/status:/app/status:ro   # how updates went (tracker/updates.py)
+    tmpfs:
+      - /tmp

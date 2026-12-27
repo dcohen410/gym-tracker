@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Workouts{% endblock %}
+{% block head %}{% call ui.head('Workouts') %}<a class="quiet" href="{{ url_for('pages.exercises') }}">Exercises</a>{% endcall %}{% endblock %}
+{% block content %}
+{% if active %}
+<a class="big-button" href="{{ url_for('pages.workout', workout_id=active.id) }}"><span>Continue {{ active.title }}
+  <small>{{ active.done|length }} of {{ active.entries|length }} exercises done</small></span>{{ ui.icon('next') }}</a>
+{% elif has_exercises %}
+<a class="big-button" href="{{ url_for('pages.new_workout') }}">New workout{{ ui.icon('plus') }}</a>
+{% else %}
+<div class="empty"><p>Add the exercises you do, then start your first workout.</p>
+  <a class="button" href="{{ url_for('pages.exercise') }}">Add an exercise</a></div>
+{% endif %}
+{% if has_exercises and not active %}
+{% if saved %}
+<h2>Saved workouts</h2>
+<ul class="rows go">
+  {% for w in saved %}
+  <li><a href="{{ url_for('pages.new_workout', saved=w.id) }}"><strong>{{ w.name }}</strong>
+    <span class="muted brief">{{ w.exercises|map(attribute='name')|join(', ') or 'Its exercises have been deleted' }}</span></a></li>
+  {% endfor %}
+</ul>
+{% endif %}
+<h2>Previous workouts</h2>
+{% if previous %}
+<ul class="rows">
+  {% for w in previous %}
+  <li><a href="{{ url_for('pages.new_workout', **{'from': w.id}) }}">
+    <span class="row-top"><strong>{{ w.title }}</strong><time datetime="{{ w.date }}">{{ w.date|day }}</time></span>
+    <span class="muted brief">{{ w.summary }}</span></a></li>
+  {% endfor %}
+</ul>
+{% else %}<p class="muted">Workouts you finish show up here, ready to do again.</p>{% endif %}
+{% endif %}
+{% endblock %}

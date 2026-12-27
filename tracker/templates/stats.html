@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Stats{% endblock %}
+{% block head %}{{ ui.head('Stats') }}{% endblock %}
+{% block content %}
+{% if not s.all_time %}
+<div class="empty"><p>Finish a workout and your numbers start here.</p><a class="button" href="{{ url_for('pages.home') }}">Go to Workouts</a></div>
+{% else %}
+<h2>Workouts</h2>
+<dl class="counts">
+  {% for label, n in [('This week', s.this_week), ('This month', s.this_month), ('This year', s.this_year), ('All time', s.all_time)] %}
+  <div><dt>{{ label }}</dt><dd>{{ n }}</dd></div>
+  {% endfor %}
+</dl>
+<h2 id="weight">Weight over time</h2>
+{% if graph %}
+<form class="field" action="{{ url_for('pages.stats') }}#weight" data-choose>
+  <label for="exercise">Exercise</label>
+  <select id="exercise" name="exercise">{% for e in lifts %}<option value="{{ e.id }}" {{ 'selected' if e is sameas chosen }}>{{ e.name }}</option>{% endfor %}</select>
+  <noscript><button class="quiet">Show</button></noscript>
+</form>
+{% set last = days[-1] %}
+{% set names = RANGES.items()|list + [('1rm', '1 rep max')] %}
+{% set shapes = {'high': 'M-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0', 'medium': 'M-4-4h8v8h-8z', 'low': 'M0-5.5L5.2 4H-5.2z', '1rm': 'M0-6L5.5 0L0 6L-5.5 0z'} %}
+<div class="reading" aria-live="polite">
+  <p><strong data-date>{{ last.date|day }}</strong></p>
+  <dl class="bests">{% for key, label in names %}
+    <div><dt><svg class="key line-{{ key }}" viewBox="-10 -7 20 14" aria-hidden="true"><path class="line" d="M-10 0H10"/><path class="shape" d="{{ shapes[key] }}"/></svg>{{ label }}</dt><dd data-kg="{{ key }}">{{ last.kg[key]|kg if key in last.kg else '–' }}</dd></div>{% endfor %}
+  </dl>
+</div>
+<svg class="graph {{ 'many' if days|length > 40 }}" viewBox="0 0 360 220" role="img" tabindex="0" data-graph="[{% for d in days %}{{ {'x': graph.days[loop.index0], 'date': d.date|day, 'kg': d.kg}|tojson|forceescape }}{{ ',' if not loop.last }}{% endfor %}]" aria-label="{{ chosen.name }}, heaviest weight in kilograms for each rep range, {{ days[0].date|day }} to {{ last.date|day }}. The numbers are listed below.">
+  {% for kg, y in graph.lines %}<path class="rule" d="M{{ graph.left }} {{ y }}H{{ graph.right }}"/><text x="{{ graph.left - 8 }}" y="{{ y + 4 }}" text-anchor="end">{{ kg|kg }}</text>{% endfor %}
+  {% if days|length > 1 %}<text x="{{ graph.left }}" y="210">{{ days[0].date|day }}</text><text x="{{ graph.right }}" y="210" text-anchor="end">{{ last.date|day }}</text>
+  {% else %}<text x="{{ graph.days[0] }}" y="210" text-anchor="middle">{{ last.date|day }}</text>{% endif %}
+  <path class="marker" data-marker d="M{{ graph.days[-1] }} {{ graph.top }}V{{ graph.bottom }}"/>
+  {% for key, dots in graph.ranges.items() if dots %}<g class="line-{{ key }}"><polyline class="line" points="{% for _, x, y in dots %}{{ x }},{{ y }} {% endfor %}"/>
+  {% for n, x, y in dots %}<g transform="translate({{ x }} {{ y }})"><path class="shape {{ 'on' if n == days|length - 1 }}" data-day="{{ n }}" d="{{ shapes[key] }}"/></g>{% endfor %}</g>{% endfor %}
+</svg>
+<p class="muted">{{ 'Heaviest weight in kg. Tap the graph to see a day.' if days|length > 1 else 'Heaviest weight in kg. The lines start once you\'ve done it on another day.' }}</p>
+<details class="manage"><summary>See the numbers{{ ui.icon('down') }}</summary>
+  <table class="numbers"><thead><tr><th scope="col">Date</th>{% for _, label in names %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for d in days|reverse %}<tr><th scope="row">{{ d.date|day }}</th>{% for key, _ in names %}<td>{{ d.kg[key]|kg if key in d.kg else '–' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+</details>
+{% else %}<p class="muted">Log a weight for an exercise and its graph shows up here.</p>{% endif %}
+<h2>Consistency</h2>
+<p class="lead">You trained {% if s.weeks == 1 %}<strong>this week</strong>{% else %}in <strong>{{ s.weeks_trained }} of the last {{ s.weeks }} weeks</strong>{% endif %}, about {{ '%g'|format(s.per_week) }} time{{ 's' if s.per_week != 1 }} a week.
+  {% if s.streak > 1 %}That's {{ s.streak }} weeks in a row.{% endif %}</p>
+<table class="grid">
+  <caption>Days trained, last 12 weeks</caption>
+  <thead><tr><th scope="col"><span class="visually-hidden">Week starting</span></th>{% for d in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}<th scope="col"><abbr title="{{ d }}">{{ d[0] }}</abbr></th>{% endfor %}</tr></thead>
+  <tbody>
+    {% for week in s.grid|reverse %}
+    <tr><th scope="row">{{ week[0][0].day }} {{ '{:%b}'.format(week[0][0]) }}</th>
+      {% for d, trained, future in week %}<td title="{{ d|day }}{{ ': trained' if trained }}"><span class="{{ 'on' if trained else ('later' if future) }}">{% if trained %}<span class="visually-hidden">Trained</span>{% endif %}</span></td>{% endfor %}</tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

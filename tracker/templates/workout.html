@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ workout.title }}{% endblock %}
+{% block body_class %}working{% endblock %}
+{% macro stepper(id, field, label, value, step, mode) %}
+    <div class="stepper" data-step="{{ step }}">
+      <label for="{{ field }}-{{ id }}">{{ label }}</label>
+      <button type="button" data-by="-1" aria-label="Less: {{ label|lower }}">−</button>
+      <input id="{{ field }}-{{ id }}" data-field="{{ field }}" inputmode="{{ mode }}" autocomplete="off" enterkeyhint="done" value="{{ value|kg }}" placeholder="0">
+      <button type="button" data-by="1" aria-label="More: {{ label|lower }}">+</button>
+    </div>
+{% endmacro %}
+{% block page %}
+{% set leave = url_for('pages.past_workout', workout_id=workout.id) if workout.finished else url_for('pages.home') %}
+<header class="work-head">
+  <a class="round" href="{{ leave }}" aria-label="Back">{{ ui.icon('back') }}</a>
+  <button type="button" class="jump" data-open-list aria-haspopup="dialog"><span data-position>1 of {{ workout.entries|length + 1 }}</span>{{ ui.icon('down') }}</button>
+  {% if workout.finished %}<a class="quiet" href="{{ leave }}">Done</a>
+  {% else %}<form method="post" action="{{ url_for('pages.finish', workout_id=workout.id) }}" id="finish" data-finish>{{ ui.csrf() }}<button class="quiet">Finish</button></form>{% endif %}
+</header>
+{{ notices() }}
+<main class="slides" data-slides tabindex="-1">
+  <section class="slide" data-entry="cardio-{{ workout.id }}" data-choice="cardio" data-save="{{ url_for('pages.save_cardio', workout_id=workout.id) }}" aria-labelledby="name-cardio">
+    <h1 id="name-cardio">Cardio</h1>
+    <fieldset class="chips cardio">
+      <legend>Optional</legend>
+      {% for c in CARDIO %}<label><input type="radio" name="cardio" value="{{ c }}" {{ 'checked' if workout.cardio == c }}><span>{{ c }}</span></label>{% endfor %}
+    </fieldset>
+    {{ stepper('cardio', 'minutes', 'Time, minutes', workout.cardio_minutes, 5, 'numeric') }}
+    <p class="saving" data-status role="status"></p>
+    <button type="button" class="button next" data-next {{ 'hidden' if not workout.entries }}>{% if workout.entries %}Next: {{ workout.entries[0].exercise.name }}{% endif %}</button>
+  </section>
+  {% for e in workout.entries %}
+  {% set best = bests.get(e.exercise_id, {}) %}
+  {% set before = last.get(e.exercise_id, {}) %}
+  <section class="slide" data-entry="{{ e.id }}" data-choice="rep_range" data-save="{{ url_for('pages.save_entry', entry_id=e.id) }}" aria-labelledby="name-{{ e.id }}">
+    <h1 id="name-{{ e.id }}">{{ e.exercise.name }}</h1>
+    <input class="note" data-field="note" data-text aria-label="Note for {{ e.exercise.name }}" placeholder="Add a note, like seat 4" value="{{ e.exercise.note }}" maxlength="200" autocomplete="off" enterkeyhint="done">
+
+    <fieldset class="ranges">
+      <legend>Rep range, your best and last time, kg</legend>
+      {% for key, label in RANGES.items() %}
+      <label class="r-{{ key }}"><input type="radio" name="range-{{ e.id }}" value="{{ key }}" {{ 'checked' if e.rep_range == key }}>
+        <span class="tile"><span class="tile-name">{{ label }}</span><span class="tile-best" data-best="{{ key }}">{{ best.get(key)|kg or '–' }}</span><span class="tile-unit">best</span><span class="tile-last">Last <span data-last="{{ key }}">{{ before.get(key)|kg or '–' }}</span></span></span></label>
+      {% endfor %}
+    </fieldset>
+
+    {{ stepper(e.id, 'sets', 'Sets', e.sets, 1, 'numeric') }}
+    {{ stepper(e.id, 'weight', 'Max weight, kg', e.weight, e.exercise.increment, 'decimal') }}
+
+    <details class="one-rep" {{ 'open' if e.one_rep_max }}>
+      <summary>1 rep max <span class="muted">Best <span data-best="1rm">{{ best.get('1rm')|kg or '–' }}</span> kg</span>{{ ui.icon('down') }}</summary>
+      {{ stepper(e.id, 'one_rep_max', '1 rep max, kg', e.one_rep_max, e.exercise.increment, 'decimal') }}
+    </details>
+
+    <p class="saving" data-status role="status"></p>
+    {% if not loop.last %}<button type="button" class="button next" data-next>Next: {{ loop.nextitem.exercise.name }}</button>
+    {% elif not workout.finished %}<button class="button next" form="finish">Finish workout</button>{% endif %}
+  </section>
+  {% endfor %}
+</main>
+{% if not workout.finished %}
+<section class="rest" data-rest aria-label="Rest timer">
+  <div data-rest-choose><span>Rest</span>{% for s in rest %}<button type="button" data-seconds="{{ s }}" aria-label="Rest for {{ s|clock }}">{{ s|clock }}</button>{% endfor %}</div>
+  <div data-rest-on hidden><strong role="timer" data-rest-left></strong><button type="button" data-rest-more>+30 s</button><button type="button" data-rest-stop>Stop</button></div>
+  <p class="visually-hidden" data-rest-say role="status"></p>
+</section>
+{% endif %}
+
+<dialog class="sheet" data-list aria-label="Exercises in this workout">
+  <ol>
+    <li><button type="button" data-go="0"><span class="grow">Cardio</span><span class="did" data-did="cardio-{{ workout.id }}" {{ 'hidden' if not workout.cardio_minutes }}>{{ ui.icon('tick') }}<span class="visually-hidden">Done</span></span></button></li>
+    {% for e in workout.entries %}
+    <li><button type="button" data-go="{{ loop.index }}"><span class="grow">{{ e.exercise.name }}</span><span class="did" data-did="{{ e.id }}" {{ 'hidden' if not e.done }}>{{ ui.icon('tick') }}<span class="visually-hidden">Done</span></span></button></li>
+    {% endfor %}
+  </ol>
+  <a class="quiet" href="{{ url_for('pages.workout_exercises', workout_id=workout.id) }}">Add or remove exercises</a>
+  {% if not workout.finished %}
+  <form method="post" action="{{ url_for('pages.delete_workout', workout_id=workout.id) }}" data-confirm="Discard this workout? What you've logged in it will be lost.">{{ ui.csrf() }}<button class="quiet danger">Discard workout</button></form>
+  {% endif %}
+  <button type="button" class="button" data-close>Close</button>
+</dialog>
+{% endblock %}
+{% block tabs %}{% endblock %}

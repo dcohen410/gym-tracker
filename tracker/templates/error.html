@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block head %}{{ ui.head(title) }}{% endblock %}
+{% block content %}<p>{{ message }}</p><a class="button" href="{{ url_for('pages.home') }}">Go to Workouts</a>{% endblock %}
+{% block tabs %}{% endblock %}

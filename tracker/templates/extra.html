@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Extra{% endblock %}
+{% block head %}{{ ui.head('Extra') }}{% endblock %}
+{% block content %}
+{% macro item(address, name, about) %}<li><a href="{{ address }}"><strong>{{ name }}</strong><span class="muted">{{ about }}</span></a></li>{% endmacro %}
+<h2>Workouts</h2>
+<ul class="rows go">
+  {{ item(url_for('pages.history'), 'History', 'Every workout you\'ve finished') }}
+  {{ item(url_for('pages.archived'), 'Archived workouts', 'Saved workouts you\'ve put away') }}
+  {{ item(url_for('pages.download'), 'Download workouts', 'A spreadsheet of everything you\'ve logged') }}
+</ul>
+<h2>Exercises</h2>
+<ul class="rows go">
+  {{ item(url_for('pages.exercises'), 'Exercises', 'Add, change or delete them') }}
+  {{ item(url_for('pages.increments'), 'Bulk increment update', 'How much + and − change the weight') }}
+</ul>
+<h2 id="appearance">Appearance</h2>
+<form method="post" action="{{ url_for('pages.appearance') }}" class="looks" role="group" aria-labelledby="appearance">
+  {{ ui.csrf() }}
+  {% for key, label in THEMES.items() %}<button name="theme" value="{{ key }}" aria-pressed="{{ 'true' if key == theme() else 'false' }}">{{ label }}</button>{% endfor %}
+</form>
+<p class="muted">Auto follows your phone.</p>
+<h2>App</h2>
+<ul class="rows go">
+  {{ item(url_for('pages.rest'), 'Rest timer', 'The two times offered in a workout') }}
+  {{ item(url_for('connect.connections'), 'Claude', 'Connect it or disconnect it') }}
+  {{ item(url_for('updates.page'), 'Updates', 'Get the newest version of the tracker') }}
+</ul>
+{% if not config.DEV_LOGIN %}<form method="post" action="{{ url_for('auth.logout') }}">{{ ui.csrf() }}<button class="quiet">Sign out</button></form>{% endif %}
+{% endblock %}

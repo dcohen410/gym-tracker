@@ -1,0 +1,363 @@
+(function () {
+  "use strict";
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+  $$("[data-confirm]").forEach((form) => form.addEventListener("submit", (e) => {
+    if (!confirm(form.dataset.confirm)) e.preventDefault();
+  }));
+
+  // ---------- opening without a signal: sw.js shows the copy of the workout under way that's kept here ----------
+  const canKeep = "caches" in window, offline = "offline" in document.body.dataset;
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  if (canKeep && $("[data-start], [data-sign-in]")) {   // nothing's under way, or signed out: leave no copy behind
+    caches.delete("workout");
+    try { Object.keys(localStorage).filter((k) => k.startsWith("saved:")).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage is off */ }
+  }
+  // The page for when there's no connection can't ask the server which look was chosen.
+  try {
+    const root = document.documentElement;
+    if (root.dataset.theme) localStorage.setItem("theme", root.dataset.theme);
+    else root.dataset.theme = localStorage.getItem("theme") || "auto";
+  } catch (e) { /* storage is off: it follows the phone */ }
+
+  if (canKeep && $("[data-copy]")) (async () => {
+    const [copy] = await caches.has("workout") ? await (await caches.open("workout")).keys() : [];
+    if (!copy) return;
+    $("a[data-copy]").href = new URL(copy.url).pathname;
+    $$("[data-copy]").forEach((el) => { el.hidden = false; });
+    $("[data-no-copy]").hidden = true;
+  })();
+
+  // ---------- an update under way: look again until it's done, riding out the restart ----------
+  if ($("[data-updating]")) setInterval(async () => {
+    try { if ((await fetch(location.href)).ok) location.reload(); } catch (e) { /* still restarting */ }
+  }, 10000);
+
+  // ---------- Stats: the weight graph ----------
+  $("[data-choose]")?.addEventListener("change", (e) => e.currentTarget.submit());
+  const graph = $("[data-graph]");
+  if (graph) {
+    const days = JSON.parse(graph.dataset.graph), marker = $("[data-marker]", graph);
+    let shown = days.length - 1;
+    const show = (n) => {
+      shown = Math.max(0, Math.min(days.length - 1, n));
+      const day = days[shown];
+      $$("[data-day]", graph).forEach((dot) => dot.classList.toggle("on", Number(dot.dataset.day) === shown));
+      marker.setAttribute("d", marker.getAttribute("d").replace(/^M\S+/, `M${day.x}`));
+      $("[data-date]").textContent = day.date;
+      $$(".reading [data-kg]").forEach((el) => { el.textContent = day.kg[el.dataset.kg] ?? "–"; });
+    };
+    const point = (e) => {
+      const box = graph.getBoundingClientRect(), x = (e.clientX - box.left) / box.width * 360;
+      show(days.reduce((best, day, n) => Math.abs(day.x - x) < Math.abs(days[best].x - x) ? n : best, 0));
+    };
+    graph.addEventListener("pointerdown", point);
+    graph.addEventListener("pointermove", point);
+    graph.addEventListener("keydown", (e) => {
+      const to = { ArrowLeft: shown - 1, ArrowRight: shown + 1, Home: 0, End: days.length - 1 }[e.key];
+      if (to !== undefined) { e.preventDefault(); show(to); }
+    });
+  }
+
+  // ---------- the menu's Start a workout ----------
+  const begin = $("[data-start]");
+  if (begin) {
+    const list = $("[data-start-list]");
+    begin.addEventListener("click", () => list.showModal());
+    list.addEventListener("click", (e) => { if (e.target === list || e.target.closest("[data-close]")) list.close(); });
+  }
+
+  // ---------- choosing exercises: the ones loaded, then the chosen focus's and any already ticked ----------
+  const pick = $("[data-pick]");
+  if (pick) {
+    pick.addEventListener("submit", () => { $("[data-pick-go]").disabled = true; });   // one tap, one workout
+    const rows = $$("[data-groups]", pick).map((el) => ({ el, box: $("input", el), groups: JSON.parse(el.dataset.groups) }));
+    const go = $("[data-pick-go]"), words = go.textContent, saved = JSON.parse(pick.dataset.saved || "[]").join();
+    const show = () => {
+      const focus = $$("[name=focus]:checked", pick).map((c) => c.value);
+      const more = rows.filter((r) => !("keep" in r.el.dataset));
+      more.forEach((r) => { r.el.hidden = !r.box.checked && !r.groups.some((g) => focus.includes(g)); });
+      $("[data-pick-hint]").hidden = more.some((r) => !r.el.hidden);
+      $("[data-pick-more]").hidden = more.every((r) => r.el.hidden);
+      const chosen = $$("[name=exercise]:checked", pick).map((box) => box.value), n = chosen.length;   // in the order shown
+      $$("[data-update]", pick).forEach((el) => { el.hidden = !n || chosen.join() === saved; });
+      go.disabled = !n;
+      go.textContent = n ? `${words} (${n})` : words;
+    };
+    pick.addEventListener("change", show);
+
+    // Drag a row by its handle. The rows it passes are moved, not the row itself, or the drag would be dropped.
+    $$("[data-move]", pick).forEach((handle) => {
+      const row = handle.parentElement;
+      let from = null;
+      const moved = (e) => {
+        if (from === null) return;
+        const by = e.pageY - from, before = row.previousElementSibling, after = row.nextElementSibling;
+        if (by > 0 && after?.matches(".movable") && by > after.offsetHeight / 2) { row.before(after); from += after.offsetHeight; }
+        else if (by < 0 && before?.matches(".movable") && -by > before.offsetHeight / 2) { row.after(before); from -= before.offsetHeight; }
+        row.style.transform = `translateY(${e.pageY - from}px)`;
+        if (e.clientY < 90) scrollBy(0, -12);
+        if (e.clientY > innerHeight - 170) scrollBy(0, 12);
+      };
+      const drop = () => { from = null; row.classList.remove("moving"); row.style.transform = ""; show(); };
+      handle.addEventListener("pointerdown", (e) => { from = e.pageY; row.classList.add("moving"); handle.setPointerCapture(e.pointerId); });
+      handle.addEventListener("pointermove", moved);
+      handle.addEventListener("pointerup", drop);
+      handle.addEventListener("pointercancel", drop);
+      handle.addEventListener("keydown", (e) => {
+        const other = { ArrowUp: row.previousElementSibling, ArrowDown: row.nextElementSibling }[e.key];
+        if (!other) return;
+        e.preventDefault();
+        if (!other.matches(".movable")) return;
+        if (e.key === "ArrowUp") row.after(other); else row.before(other);
+        const list = $$(".movable", pick);
+        $("[data-moved]").textContent = `${$(".grow", row).textContent} is number ${list.indexOf(row) + 1} of ${list.length}`;
+        show();
+      });
+    });
+    window.addEventListener("pageshow", show);
+    show();
+  }
+
+  // ---------- the workout ----------
+  const slides = $("[data-slides]");
+  if (!slides) return;
+  const all = $$(".slide", slides), sheet = $("[data-list]"), csrf = $("meta[name=csrf]").content;
+  const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  const last = "at:" + location.pathname, finish = $("[data-finish]");
+  let at = 0;
+
+  // Storage can be off (a private window). The page still saves, it just can't hold on to anything offline.
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* see above */ } },
+    drop(k) { try { localStorage.removeItem(k); } catch (e) { /* see above */ } },
+  };
+
+  function mark(i) {
+    at = i;
+    $("[data-position]").textContent = `${i + 1} of ${all.length}`;
+    $$("[data-go]").forEach((b, n) => (n === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+    all.forEach((s, n) => { s.inert = n !== i; });
+    store.set(last, i);
+  }
+  function go(i, behavior = smooth) {
+    slides.scrollTo({ left: i * slides.clientWidth, behavior });
+    if (behavior === "auto") mark(i);
+  }
+  slides.addEventListener("scroll", () => {
+    const i = Math.min(all.length - 1, Math.max(0, Math.round(slides.scrollLeft / slides.clientWidth)));
+    if (i !== at) mark(i);
+  }, { passive: true });
+  window.addEventListener("resize", () => go(at, "auto"));
+  document.addEventListener("keydown", (e) => {
+    if (sheet.open || e.target.matches("input")) return;
+    if (e.key === "ArrowRight" && at < all.length - 1) go(at + 1);
+    if (e.key === "ArrowLeft" && at > 0) go(at - 1);
+  });
+
+  $("[data-open-list]").addEventListener("click", () => sheet.showModal());
+  $("[data-close]").addEventListener("click", () => sheet.close());
+  sheet.addEventListener("click", (e) => {
+    const to = e.target.closest("[data-go]");
+    if (to || e.target === sheet) sheet.close();
+    if (to) go(Number(to.dataset.go), "auto");
+  });
+
+  // ---------- the rest timer: it goes by the clock, so it's still right after the phone's been locked ----------
+  const rest = $("[data-rest]");
+  if (rest) {
+    const left = $("[data-rest-left]"), say = $("[data-rest-say]");
+    let end = Number(store.get("rest")) || 0, rung = false, sound = null, awake = null, ticking = null;
+    const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    const sleep = () => { awake?.release().catch(() => {}); awake = null; };
+    const stop = () => { end = 0; store.drop("rest"); clearInterval(ticking); ticking = null; sleep(); draw(); };
+    function ring() {
+      rung = true;
+      say.textContent = "Rest done";
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      if (sound) [0, 0.25].forEach((wait) => {
+        const beep = sound.createOscillator(), volume = sound.createGain(), at = sound.currentTime + wait;
+        beep.frequency.value = 880;
+        volume.gain.setValueAtTime(0.25, at);
+        volume.gain.exponentialRampToValueAtTime(0.001, at + 0.2);
+        beep.connect(volume).connect(sound.destination);
+        beep.start(at);
+        beep.stop(at + 0.2);
+      });
+    }
+    function draw() {
+      const seconds = Math.ceil((end - Date.now()) / 1000), over = end > 0 && seconds <= 0;
+      if (over && seconds < -10) { stop(); return; }
+      $("[data-rest-choose]").hidden = end > 0;
+      $("[data-rest-on]").hidden = !end;
+      rest.classList.toggle("over", over);
+      left.textContent = over ? "Rest done" : end ? clock(seconds) : "";
+      if (over && !rung) { ring(); sleep(); }
+    }
+    function run() {
+      rung = false;
+      say.textContent = "";
+      store.set("rest", end);
+      clearInterval(ticking);
+      ticking = setInterval(draw, 250);
+      draw();
+    }
+    rest.addEventListener("click", (e) => {
+      const button = e.target.closest("button");
+      if (!button) return;
+      if ("restStop" in button.dataset) { stop(); return; }
+      // Sound and keeping the screen on both have to begin with a tap.
+      try { sound = sound || new (window.AudioContext || window.webkitAudioContext)(); sound.resume(); } catch (err) { /* no sound here */ }
+      if (!awake && navigator.wakeLock) navigator.wakeLock.request("screen").then((lock) => { if (end > Date.now()) awake = lock; else lock.release(); }).catch(() => {});
+      end = "restMore" in button.dataset ? Math.max(end, Date.now()) + 30000 : Date.now() + button.dataset.seconds * 1000;
+      run();
+    });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { awake = null; if (end) draw(); } });
+    if (end) run();
+  }
+
+  const number = (text) => (text.trim() === "" ? null : Number(text.trim().replace(",", ".")));
+
+  // Each exercise saves itself. What hasn't reached the server is kept on the phone and sent again.
+  const savers = all.map((slide) => {
+    const key = "unsaved:" + slide.dataset.entry, sent = "saved:" + slide.dataset.entry, status = $("[data-status]", slide);
+    let timer = null, sending = null;
+
+    const choice = slide.dataset.choice, inputs = $$("[data-field]:not([data-text])", slide), note = $("[data-text]", slide);
+    const chosen = () => { const radio = $("input[type=radio]:checked", slide); return radio && radio.value; };
+    const read = () => ({ [choice]: chosen(), ...Object.fromEntries(inputs.map((i) => [i.dataset.field, number(i.value)])),
+      ...(note && note.value !== note.defaultValue && { note: note.value }) });   // it belongs to the exercise, so only when changed here
+    const say = (text, kind = "") => { status.textContent = text; status.className = "saving " + kind; };
+
+    function saved(answer) {
+      $$("[data-best]", slide).forEach((el) => {
+        const best = answer.bests[el.dataset.best];
+        const text = best === undefined ? "–" : String(best);
+        const up = answer.new_best && best !== undefined && Number(el.textContent) < best;
+        el.textContent = text;
+        if (up) { el.classList.remove("beaten"); void el.offsetWidth; el.classList.add("beaten"); }
+      });
+      $(`[data-did="${slide.dataset.entry}"]`).hidden = !answer.done;
+      say(answer.new_best ? "New personal best" : "Saved", answer.new_best ? "best" : "");
+    }
+
+    async function post() {
+      const body = store.get(key) || JSON.stringify(read());
+      let response, answer;
+      try {
+        response = await fetch(slide.dataset.save, {
+          method: "POST", body, keepalive: true, headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+        });
+        answer = (response.headers.get("Content-Type") || "").includes("json") ? await response.json() : null;
+      } catch (e) {
+        say("No connection. Kept on this phone until it's back.", "bad");
+        return false;
+      }
+      if (!answer) {   // signed out, or the server is restarting
+        say("Not saved yet. Reload the page to try again.", "bad");
+        return false;
+      }
+      const changedSince = store.get(key) !== null && store.get(key) !== body;
+      if (!changedSince) store.drop(key);
+      if (!response.ok) { say(answer.error, "bad"); return false; }
+      if (finish) store.set(sent, body);
+      if (changedSince) return post();
+      saved(answer);
+      return true;
+    }
+
+    function send() {
+      clearTimeout(timer);
+      timer = null;
+      sending = (sending || Promise.resolve()).then(post);
+      return sending;
+    }
+    function changed(wait) {
+      const now = read();
+      if (Object.values(now).some(Number.isNaN)) {
+        clearTimeout(timer);
+        timer = null;
+        store.drop(key);
+        say("Use numbers only, like 62.5.", "bad");
+        return;
+      }
+      store.set(key, JSON.stringify(now));
+      clearTimeout(timer);
+      timer = setTimeout(send, wait);
+    }
+
+    const unsent = store.get(key), kept = unsent || (offline && store.get(sent));   // the offline copy may be older
+    if (kept) {
+      const was = JSON.parse(kept);
+      $$("input[type=radio]", slide).forEach((r) => { r.checked = r.value === was[choice]; });
+      inputs.forEach((i) => { i.value = was[i.dataset.field] ?? ""; });
+      if (note && was.note !== undefined) note.value = was.note;
+      if (was.one_rep_max) $("details", slide).open = true;
+      if (inputs.some((i) => i.value)) $(`[data-did="${slide.dataset.entry}"]`).hidden = false;
+      if (unsent) send();
+    }
+
+    slide.addEventListener("input", () => changed(600));
+    slide.addEventListener("click", (e) => {
+      if (e.target.closest("[data-next]")) return go(at + 1);
+      const button = e.target.closest("[data-by]");
+      if (!button) return undefined;
+      const box = button.closest(".stepper"), input = $("input", box);
+      const step = Number(box.dataset.step), by = Number(button.dataset.by), now = number(input.value);
+      let next;
+      if (now === null || Number.isNaN(now)) {
+        if (by < 0) return undefined;
+        // An empty weight starts from last time's in that range, or the best, so there's less tapping.
+        const range = input.dataset.field === "one_rep_max" ? "1rm" : chosen();
+        const first = { sets: 1, minutes: 10 }[input.dataset.field];
+        next = first || Number($(`[data-last="${range}"]`, slide)?.textContent) || Number($(`[data-best="${range}"]`, slide).textContent) || 20;
+      } else next = Math.round((now + by * step) * 100) / 100;
+      input.value = next > 0 ? next : "";
+      return changed(600);
+    });
+    slide.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("[data-field]")) e.target.blur(); });
+
+    return { waiting: () => timer !== null || store.get(key) !== null, send, bad: () => status.classList.contains("bad") };
+  });
+
+  const sendWaiting = () => Promise.all(savers.filter((s) => s.waiting()).map((s) => s.send()));
+  window.addEventListener("online", sendWaiting);
+  setInterval(() => { if (navigator.onLine) sendWaiting(); }, 15000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) sendWaiting(); });
+
+  // Leaving straight after a tap: let it save first, so the next page is right.
+  document.addEventListener("click", async (e) => {
+    const link = e.target.closest("a[href]");
+    if (!link || e.metaKey || e.ctrlKey || !savers.some((s) => s.waiting())) return;
+    e.preventDefault();
+    await Promise.race([sendWaiting(), new Promise((done) => setTimeout(done, 2000))]);
+    location.href = link.href;
+  });
+
+  if (finish && canKeep && !offline) (async () => {
+    const before = all.map((s) => "saved:" + s.dataset.entry).map((k) => [k, store.get(k)]);
+    try {
+      const page = await fetch(location.pathname);
+      if (!page.ok || page.redirected) return;
+      await caches.delete("workout");
+      await (await caches.open("workout")).put(location.pathname, page);
+      before.forEach(([k, was]) => { if (store.get(k) === was) store.drop(k); });   // the copy has these
+    } catch (e) { /* no signal: the last copy stays */ }
+  })();
+
+  if (finish) finish.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await sendWaiting();
+    const stuck = savers.findIndex((s) => s.waiting() || s.bad());
+    if (stuck >= 0) return go(stuck);   // its message says what's wrong
+    store.drop(last);
+    store.drop("rest");
+    return finish.submit();
+  });
+
+  const resume = Number(store.get(last));   // back to the exercise it was left on
+  mark(0);
+  if (resume > 0 && resume < all.length) go(resume, "auto");
+})();
