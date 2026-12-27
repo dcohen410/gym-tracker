@@ -34,6 +34,8 @@ weight) rather than set by set. That's what keeps it quick.
 
 ## Quick start
 
+Three steps by hand, or [let Claude Code do it](#let-claude-code-set-it-up).
+
 You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose, and Git.
 
 **1. Get the code**
@@ -60,6 +62,27 @@ docker compose up -d
 ```
 
 Open <http://localhost:8020> and sign in. A few common exercises and workouts are there to start you off.
+
+## Let Claude Code set it up
+
+Prefer to be walked through it? Open [Claude Code](https://claude.com/claude-code) on the machine it'll run on and
+paste this:
+
+```text
+Set up Gym Tracker for me from https://github.com/dcohen410/gym-tracker
+
+Read docs/claude-setup.md in that repo first and follow it. Look at what's already on this machine, then ask me
+only what you can't work out: where it will run, how I'll reach it from my phone, and my time zone. I'd like the
+Cloudflare Tunnel if I have a domain for it.
+
+Explain each step in plain words and ask before installing anything or changing my system. Never ask me to type a
+password or token into this chat: give me the command to run myself instead. Don't open any router ports.
+
+When it's running, check it's healthy, have me sign in, help me add it to my phone's home screen, and set up
+backups. Finish with a short summary of the address, how to update it and how to back it up.
+```
+
+The [guide it follows](docs/claude-setup.md) is short, so you can read exactly what it's told to do.
 
 ## Use it on your phone
 
