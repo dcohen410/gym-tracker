@@ -6,7 +6,7 @@ from itertools import groupby
 from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
 from sqlalchemy.exc import SQLAlchemyError
 
-from . import training
+from . import alerts, training
 from .db import get_db
 from .models import CARDIO, RANGES, Entry, Exercise, SavedWorkout, Workout
 from .training import Problem
@@ -275,7 +275,8 @@ def rest():
             db.rollback()
             flash(str(e), "bad")
         return redirect(url_for("pages.rest"))
-    return render_template("rest.html", times=training.rest_times(db), choices=training.REST_CHOICES)
+    return render_template("rest.html", times=training.rest_times(db), choices=training.REST_CHOICES,
+                           alert_key=alerts.public_key(db))
 
 
 @bp.get("/workouts.csv")

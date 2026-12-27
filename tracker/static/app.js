@@ -120,6 +120,48 @@
     show();
   }
 
+  // ---------- alerts when a rest is done: the server sends them (alerts.py), as a page in the background can't ----------
+  const canAlert = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const subscription = async () => (canAlert && Notification.permission === "granted"
+    ? (await navigator.serviceWorker.ready).pushManager.getSubscription() : null);
+  const tell = (path, body) => fetch("/alerts/" + path, { method: "POST", body: JSON.stringify(body), keepalive: true,
+    headers: { "Content-Type": "application/json", "X-CSRFToken": $("meta[name=csrf]").content } })
+    .then((r) => { if (!r.ok) throw new Error(r.status); });
+
+  const alerts = $("[data-alerts]");
+  if (alerts) {
+    const say = $("[data-alerts-say]"), button = $("[data-alerts-switch]");
+    const show = (text, label) => { say.textContent = text; button.textContent = label || ""; button.hidden = !label; };
+    const OFF = "Get “Rest done” on your lock screen or over another app. It needs a signal.";
+    const ON = "On for this phone. You'll see “Rest done” when the tracker isn't on your screen.";
+    const look = async () => {
+      if (!canAlert) return show("To get “Rest done” on your lock screen, open the tracker from your home screen. On an iPhone, choose Share, then Add to Home Screen.");
+      if (Notification.permission === "denied") return show("Alerts are blocked for the tracker. Allow them in your phone's notification settings, then come back.");
+      const now = await subscription();
+      if (!now) return show(OFF, "Turn on alerts");
+      await tell("on", now);   // in case the server has lost track of this phone
+      show(ON, "Turn off alerts");
+    };
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        const now = await subscription();
+        if (now) {
+          await tell("off", { endpoint: now.endpoint });
+          await now.unsubscribe();
+        } else if (await Notification.requestPermission() === "granted") {
+          const key = Uint8Array.from(atob(alerts.dataset.alerts.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+          await tell("on", await (await navigator.serviceWorker.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
+        }
+        await look();
+      } catch (e) {
+        show("That didn't work. Check your connection and try again.", button.textContent);
+      }
+      button.disabled = false;
+    });
+    look().catch(() => show("Couldn't check this phone's alerts. Check your connection, then reload the page."));
+  }
+
   // ---------- the workout ----------
   const slides = $("[data-slides]");
   if (!slides) return;
@@ -169,13 +211,20 @@
   const rest = $("[data-rest]");
   if (rest) {
     const left = $("[data-rest-left]"), say = $("[data-rest-say]");
-    let end = Number(store.get("rest")) || 0, awake = null, ticking = null;
+    let end = Number(store.get("rest")) || 0, awake = null, ticking = null, told = false;
+    // The phone's part of an alert: say when the rest ends, or 0 to call it off. If it can't, the bar still flashes.
+    const alertIn = async (ms) => {
+      const asked = Date.now();
+      told = ms > 0;
+      try { const to = await subscription(); if (to) await tell("rest", { endpoint: to.endpoint, seconds: ms / 1000, asked }); } catch (e) { /* no signal */ }
+    };
     const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     const sleep = () => { awake?.release().catch(() => {}); awake = null; };
-    const stop = () => { end = 0; store.drop("rest"); clearInterval(ticking); ticking = null; sleep(); draw(); };
+    const stop = () => { if (told) alertIn(0); end = 0; store.drop("rest"); clearInterval(ticking); ticking = null; sleep(); draw(); };
     function draw() {
       const seconds = Math.ceil((end - Date.now()) / 1000), over = end > 0 && seconds <= 0;
       if (over && seconds < -3600) { stop(); return; }   // left over from an earlier workout
+      if (told && seconds <= 3 && !document.hidden) alertIn(0);   // you're looking at it, so the bar is enough
       $("[data-rest-choose]").hidden = end > 0;
       $("[data-rest-on]").hidden = !end || over;
       $("[data-rest-done]").hidden = !over;
@@ -199,10 +248,11 @@
       if (!awake && navigator.wakeLock) navigator.wakeLock.request("screen").then((lock) => { if (end > Date.now()) awake = lock; else lock.release(); }).catch(() => {});
       end = "restMore" in button.dataset ? Math.max(end, Date.now()) + 30000 : Date.now() + button.dataset.seconds * 1000;
       run();
+      alertIn(end - Date.now());
     });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { awake = null; if (end) draw(); } });
     if (finish) finish.addEventListener("submit", () => store.drop("rest"));
-    if (end) run();
+    if (end) { told = end > Date.now(); run(); }
   }
 
   const number = (text) => (text.trim() === "" ? null : Number(text.trim().replace(",", ".")));

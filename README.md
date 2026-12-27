@@ -42,7 +42,8 @@ A workout from start to finish, with made-up numbers.
 - **Log with big buttons.** Swipe from exercise to exercise. Pick high, medium or low reps, tap in your sets and
   top weight, and you're done.
 - **Know what to beat.** Your best and last time's weight sit right on the button for each rep range.
-- **Rest timer.** Two preset rests that you choose, and it keeps the screen on while it counts.
+- **Rest timer.** Two preset rests that you choose. The bar flashes when time's up, and your phone can show an alert
+  if it's locked or you're in another app.
 - **Saved workouts.** Load one, or repeat any of your last 20. Drag to reorder, and skip or add exercises on the day.
 - **Notes that stick.** "Seat 4, narrow grip" shows up every time you do that exercise.
 - **Progress.** Personal bests, a weight graph for every exercise, and how consistent you've been.
@@ -238,6 +239,8 @@ one somewhere else.
 - Away from localhost, it won't start without https, a secret key and a sign-in.
 - The container runs as an ordinary user with a read-only file system and no extra privileges.
 - There's no tracking, and pages load nothing from other sites.
+- Rest alerts are off until you turn them on under Extra › Rest timer. They go through your phone's own push service
+  (Apple's, for an iPhone), encrypted, and only say that your rest is done.
 
 Found a problem? Please [report it privately](https://github.com/dcohen410/gym-tracker/security/advisories/new)
 rather than opening an issue.

@@ -53,11 +53,12 @@ def create_app(overrides: dict | None = None) -> Flask:
     csrf.init_app(app)
     auth.init_app(app)
 
-    from . import connect, mcp, pages, updates
+    from . import alerts, connect, mcp, pages, updates
     app.register_blueprint(pages.bp)
     app.register_blueprint(mcp.bp)
     app.register_blueprint(connect.bp)
     app.register_blueprint(updates.bp)
+    app.register_blueprint(alerts.bp)
     csrf.exempt(mcp.bp)   # the bearer token is its protection; there's no cookie to ride on
     csrf.exempt(connect.register)
     csrf.exempt(connect.token)

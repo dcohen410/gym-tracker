@@ -17,6 +17,20 @@ self.addEventListener("fetch", (e) => {
   else if (FILES.includes(url.pathname)) e.respondWith(fetch(e.request).catch(() => file(url.pathname)));
 });
 
+// "Rest done", from alerts.py. Newer iPhones show it without asking this.
+self.addEventListener("push", (e) => {
+  const { title, navigate, ...options } = e.data.json().notification;
+  e.waitUntil(self.registration.showNotification(title, { ...options, icon: "/static/icon-192.png", data: navigate }));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window" }).then((open) => {
+    const there = open.find((page) => page.url.split(/[?#]/)[0] === e.notification.data);
+    return there ? there.focus() : self.clients.openWindow(e.notification.data);
+  }));
+});
+
 const file = (path) => caches.match(path, { cacheName: APP, ignoreSearch: true });
 
 async function page(request, path) {

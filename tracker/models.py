@@ -125,6 +125,15 @@ class Connection(Base):
     old_refresh_hash: Mapped[str | None] = mapped_column(String(64))
 
 
+class Device(Base):
+    """A phone that asked to be told when a rest is done: its push address, and the keys that encrypt what's sent."""
+    __tablename__ = "devices"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    endpoint: Mapped[str] = mapped_column(String(1000), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(100))
+    auth: Mapped[str] = mapped_column(String(40))
+
+
 class Entry(Base):
     """One exercise in a workout: the sets done and the heaviest weight, not each set."""
     __tablename__ = "entries"

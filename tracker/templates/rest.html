@@ -11,5 +11,10 @@
   {% endfor %}
   <button class="button">Save times</button>
 </form>
+<h2>Alerts</h2>
+<section data-alerts="{{ alert_key }}">
+  <p class="muted" data-alerts-say role="status">Checking this phone…</p>
+  <button type="button" class="button" data-alerts-switch hidden></button>
+</section>
 {% endblock %}
 {% block tabs %}{% endblock %}
