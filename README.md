@@ -49,7 +49,8 @@ A workout from start to finish, with made-up numbers.
 - **Saved workouts.** Load one, or repeat any of your last 20. Drag to reorder, and skip or add exercises, even mid-workout.
 - **See it before you finish.** A summary shows what you've logged and what you've missed, then what's a new best.
 - **Notes that stick.** "Seat 4, narrow grip" shows up every time you do that exercise.
-- **Progress.** Personal bests, a weight graph for every exercise, and how consistent you've been.
+- **Progress.** Personal bests, a weight graph for every exercise, how each area (like Legs) is
+  improving overall, and how consistent you've been.
 - **Works in a dead spot.** Lose signal mid-workout and it keeps logging, then catches up.
 - **Dark, light or auto,** and it installs to your home screen like an app.
 - **Talks to Claude.** Give it your gym's equipment and your goals, and it can build your exercises and workouts.

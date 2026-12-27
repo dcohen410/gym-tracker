@@ -407,34 +407,47 @@ def stats():
     weighed = training.bests(db)
     lifts = [e for e, _ in training.exercises(db) if e.id in weighed]
     chosen = next((e for e in lifts if e.id == request.args.get("exercise", type=int)), lifts[0] if lifts else None)
-    days = training.weights(db, chosen.id) if chosen else []
-    return render_template("stats.html", s=training.stats(db), chosen=chosen, days=days,
-                           lifts=sorted(lifts, key=lambda e: e.name.casefold()), graph=_graph(days))
+    lifted = training.lifted(db)
+    area = request.args.get("area")
+    if area not in lifted:
+        area = max(lifted, key=lambda a: len(lifted[a]), default=None)
+    return render_template("stats.html", s=training.stats(db), chosen=chosen,
+                           lifts=sorted(lifts, key=lambda e: e.name.casefold()),
+                           graph=_graph(training.weights(db, chosen.id) if chosen else [], "kg", lambda kg: f"{kg:g}"),
+                           areas=list(lifted), area=area,
+                           trend=_graph(training.progress(db, lifted[area]) if area else [], "percent", _percent))
 
 
-def _graph(days: list[dict]) -> dict | None:
-    """Where everything goes on the weight graph, in a drawing 360 wide and 220 high."""
+def _percent(change: float) -> str:
+    return f"{change:+g}%".replace("-", "−") if change else "0%"
+
+
+def _graph(days: list[dict], what: str, say) -> dict | None:
+    """Where everything goes on a graph, in a drawing 360 wide and 220 high. `what` is each day's numbers and `say` puts
+    one in words."""
     if not days:
         return None
     left, right, top, bottom = 46, 346, 14, 188
-    weights = [kg for d in days for kg in d["kg"].values()]
-    low, high = min(weights), max(weights)
+    numbers = [n for d in days for n in d[what].values()]
+    low, high = min(numbers), max(numbers)
     room = max(high - low, 5)
-    step = next(s for s in (2.5, 5, 10, 20, 25, 50, 100, 200, 500, 1000) if room / s <= 4)
-    floor = max(low // step * step - (step if low % step == 0 else 0), 0)
+    # The biggest are for a slip like 1 kg instead of 100, which is a huge percentage.
+    step = next(s for s in (2.5, 5, 10, 20, 25, 50, 100, 200, 500, 1000, 5000, 20000, 100000) if room / s <= 4)
+    floor = low // step * step - (step if low % step == 0 else 0)
+    floor = max(floor, 0) if low >= 0 else floor
     ceiling = -(-high // step) * step
     ceiling += step if ceiling == floor else 0
     first, span = days[0]["date"], (days[-1]["date"] - days[0]["date"]).days
 
-    def y(weight):
-        return round(bottom - (weight - floor) / (ceiling - floor) * (bottom - top), 1)
+    def y(number):
+        return round(bottom - (number - floor) / (ceiling - floor) * (bottom - top), 1)
 
     def x(day):
         return round(left + (day - first).days / span * (right - left), 1) if span else (left + right) / 2
     return {"left": left, "right": right, "top": top, "bottom": bottom,
-            "lines": [(floor + step * n, y(floor + step * n)) for n in range(round((ceiling - floor) / step) + 1)],
-            "days": [x(d["date"]) for d in days],
-            "ranges": {key: [(n, x(d["date"]), y(d["kg"][key])) for n, d in enumerate(days) if key in d["kg"]]
+            "lines": [(say(floor + step * n), y(floor + step * n)) for n in range(round((ceiling - floor) / step) + 1)],
+            "days": [{"x": x(d["date"]), "date": d["date"], "text": {key: say(n) for key, n in d[what].items()}} for d in days],
+            "ranges": {key: [(n, x(d["date"]), y(d[what][key])) for n, d in enumerate(days) if key in d[what]]
                        for key in (*RANGES, "1rm")}}
 
 

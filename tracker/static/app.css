@@ -123,7 +123,7 @@ label:has(input:checked) + .target { display: flex; }
 .only { display: flex; margin: 6px auto -8px; }
 .name { margin-top: 28px; }
 .field p { margin: 8px 0 0; }
-#weight { scroll-margin-top: calc(env(safe-area-inset-top) + 16px); }
+#areas, #weight { scroll-margin-top: calc(env(safe-area-inset-top) + 16px); }
 .line-high { --line-color: var(--gold); }
 .line-medium { --line-color: var(--blue); }
 .line-low { --line-color: var(--red); }
@@ -135,8 +135,9 @@ label:has(input:checked) + .target { display: flex; }
 .reading { margin: 18px 0 8px; }
 .reading p { margin: 0 0 6px; }
 .reading .bests dt { gap: 4px; font-size: 13px; }
-.reading .bests dd { font-size: 22px; }
-.graph { display: block; width: 100%; touch-action: pan-y; cursor: crosshair; }
+.reading .bests dd { font-size: 22px; white-space: nowrap; }
+#areas .bests dd { font-size: 20px; letter-spacing: -.02em; }
+.graph { display: block; width: 100%; overflow: visible; touch-action: pan-y; cursor: crosshair; }
 .graph text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .graph .rule { stroke: var(--line); }
 .graph .marker { stroke: var(--muted); }

@@ -268,6 +268,15 @@ def get_weight_history(db, args):
          "one_rep_max_kg": d["kg"].get("1rm")} for d in training.weights(db, e.id)]}
 
 
+def get_area_progress(db, args):
+    lifted = training.lifted(db)
+    area = next((a for a in lifted if a.casefold() == args["area"].casefold()), None)
+    if area is None:
+        raise Problem(f"There are no weights for {args['area']} yet. Areas with some: {', '.join(lifted) or 'none'}.")
+    return {"area": area, "days": [{"date": d["date"].isoformat(), "percent_since_start": d["percent"]}
+                                   for d in training.progress(db, lifted[area])]}
+
+
 def get_stats(db, _args):
     s = training.stats(db)
     grid = s.pop("grid")
@@ -436,6 +445,8 @@ TOOLS = {
         "Personal bests in each rep range and for 1 rep max. Default: the key exercises on the Records page."),
     "get_weight_history": (get_weight_history, READ, _schema({"exercise_id": ID}, required=("exercise_id",)),
         "An exercise's heaviest weight in each rep range, and 1 rep max, on each day it was done, oldest first: the graph on the Stats page."),
+    "get_area_progress": (get_area_progress, READ, _schema({"area": {"type": "string", "description": "A general area, like Legs."}}, required=("area",)),
+        "How an area's weights have changed on average since the start, in percent, for each rep range and 1 rep max (1rm): the Progress by area graph on the Stats page."),
     "get_stats": (get_stats, READ, _schema(),
         "How many workouts this week, month, year and in all, and how consistent the last 12 weeks were."),
     "get_rest_times": (get_rest_times, READ, _schema(),

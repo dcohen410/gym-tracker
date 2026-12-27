@@ -54,19 +54,18 @@
     });
   }
 
-  // ---------- Stats: the weight graph ----------
-  $("[data-choose]")?.addEventListener("change", (e) => e.currentTarget.submit());
-  const graph = $("[data-graph]");
-  if (graph) {
-    const days = JSON.parse(graph.dataset.graph), marker = $("[data-marker]", graph);
+  // ---------- Stats: the graphs ----------
+  $$("[data-choose]").forEach((form) => form.addEventListener("change", () => form.submit()));
+  $$("[data-graph]").forEach((graph) => {
+    const days = JSON.parse(graph.dataset.graph), marker = $("[data-marker]", graph), section = graph.closest("section");
     let shown = days.length - 1;
     const show = (n) => {
       shown = Math.max(0, Math.min(days.length - 1, n));
       const day = days[shown];
       $$("[data-day]", graph).forEach((dot) => dot.classList.toggle("on", Number(dot.dataset.day) === shown));
       marker.setAttribute("d", marker.getAttribute("d").replace(/^M\S+/, `M${day.x}`));
-      $("[data-date]").textContent = day.date;
-      $$(".reading [data-kg]").forEach((el) => { el.textContent = day.kg[el.dataset.kg] ?? "–"; });
+      $("[data-date]", section).textContent = day.date;
+      $$("[data-reading]", section).forEach((el) => { el.textContent = day.text[el.dataset.reading] ?? "–"; });
     };
     const point = (e) => {
       const box = graph.getBoundingClientRect(), x = (e.clientX - box.left) / box.width * 360;
@@ -78,7 +77,7 @@
       const to = { ArrowLeft: shown - 1, ArrowRight: shown + 1, Home: 0, End: days.length - 1 }[e.key];
       if (to !== undefined) { e.preventDefault(); show(to); }
     });
-  }
+  });
 
   // ---------- the menu's Start a workout ----------
   if (begin) {

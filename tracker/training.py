@@ -2,6 +2,7 @@
 import os
 import re
 from datetime import date, datetime, timedelta
+from math import log10
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select, tuple_
@@ -195,6 +196,45 @@ def weights(db, exercise_id: int) -> list[dict]:
 
 
 # ---------- what to aim for ----------
+
+def lifted(db) -> dict[str, list[int]]:
+    """The ids of the exercises with a weight in a finished workout, by area."""
+    found: dict[str, list[int]] = {}
+    for e in db.scalars(select(Exercise).where(Exercise.id.in_(
+            select(Entry.exercise_id).join(Entry.workout)
+            .where(Workout.finished, (Entry.weight > 0) | (Entry.one_rep_max > 0))))):
+        for area in e.areas:
+            found.setdefault(area, []).append(e.id)
+    return {a: found[a] for a in [*AREAS, *sorted(found.keys() - AREAS.keys())] if a in found}
+
+
+def progress(db, exercise_ids) -> list[dict]:
+    """How far several exercises' weights have moved together, in percent since the start, for each range and "1rm".
+
+    Each day moves a line by the average change from last time, counting an exercise that wasn't done as no change.
+    Adding up kilos instead would jump with every new exercise, and let a leg press drown out a leg curl. It's the
+    geometric mean, so going up and back down ends where it began. Body weight has no percentage, so it's left out."""
+    days: dict[date, dict] = {}
+    for day, ex, rep_range, weight, one_rep_max in db.execute(
+            select(Workout.date, Entry.exercise_id, Entry.rep_range, Entry.weight, Entry.one_rep_max).join(Entry.workout)
+            .where(Entry.exercise_id.in_(exercise_ids), Workout.finished).order_by(Workout.date)):
+        for key, kg in ((rep_range, weight), ("1rm", one_rep_max)):
+            if kg:
+                lifts = days.setdefault(day, {}).setdefault(key, {})
+                lifts[ex] = max(kg, lifts.get(ex, kg))
+    last: dict[str, dict[int, float]] = {}
+    moved: dict[str, float] = {}   # as logarithms, so averages can be added up
+    out = []
+    for day, ranges in days.items():
+        for key, lifts in ranges.items():
+            before = last.setdefault(key, {})
+            change = sum(log10(kg / before[ex]) for ex, kg in lifts.items() if ex in before)
+            moved[key] = moved.get(key, 0) + (change / len(before) if before else 0)
+            before.update(lifts)
+        percent = {key: 10 ** moved[key] * 100 - 100 for key in ranges}
+        out.append({"date": day, "percent": {key: round(p, 1 if abs(p) < 10 else 0) + 0.0 for key, p in percent.items()}})
+    return out
+
 
 def target(sets, low, high=None) -> str:
     """The sets and reps to aim for, like "3 × 8–10", or "" for no target."""
