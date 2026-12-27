@@ -106,12 +106,11 @@ def _whole(text: str) -> int | None:
 
 @bp.route("/workouts/edit", methods=["GET", "POST"])
 def edit_workouts():
-    """Every saved workout's exercises, sets and reps, changed on one page."""
+    """The saved workouts, and each one's exercises, sets and reps on a page of its own."""
     db = get_db()
-    everything = training.saved_workouts(db)
     saved = db.get(SavedWorkout, request.args.get("saved", 0, type=int))
-    if saved is None and everything and "new" not in request.args:
-        saved = everything[0]
+    if saved is None and "new" not in request.args:
+        return render_template("edit_workouts.html", workouts=training.saved_workouts(db))
     loaded = saved.exercises if saved else []
     picked, focus = [e.id for e in loaded], saved.focus.split(", ") if saved else []
     name = saved.name if saved else ""
@@ -130,14 +129,14 @@ def edit_workouts():
             saved = training.save_workout(db, saved, name, training.focus_text(db, focus), picked, targets)
             db.commit()
             flash(f"{saved.name} saved.")
-            return redirect(url_for("pages.edit_workouts", saved=saved.id))
+            return redirect(url_for("pages.edit_workouts"))
         except Problem as e:
             db.rollback()
             flash(str(e), "bad")
             saved = saved if saved and saved in db else None
-    return render_template("pick.html", title="Edit workouts", button="Save workout", back=url_for("pages.extra"),
+    return render_template("pick.html", title="Edit workout" if saved else "New workout", button="Save workout", back=url_for("pages.edit_workouts"),
                            exercises=training.exercises(db), areas=training.areas(db), loaded=loaded, picked=picked,
-                           focus=focus, locked=None, editing=True, choices=everything, now=saved, name=name, typed=typed)
+                           focus=focus, locked=None, editing=True, name=name, typed=typed)
 
 
 @bp.post("/saved/<int:saved_id>")

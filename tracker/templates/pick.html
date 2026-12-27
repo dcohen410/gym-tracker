@@ -13,17 +13,11 @@
     </div>{% endif %}
 {% endmacro %}
 {% block content %}
-{% if editing and exercises %}
-<nav class="chips" aria-label="Workout to edit" data-switch>
-  {% for w in choices %}<a href="{{ url_for('pages.edit_workouts', saved=w.id) }}" {{ 'aria-current="page"'|safe if now and w.id == now.id }}>{{ w.name }}</a>{% endfor %}
-  <a href="{{ url_for('pages.edit_workouts', new=1) }}" {{ 'aria-current="page"'|safe if not now }}>+ New</a>
-</nav>
-{% endif %}
 {% if not exercises %}
 <div class="empty"><p>There are no exercises to choose from yet.</p><a class="button" href="{{ url_for('pages.exercise') }}">Add an exercise</a></div>
 {% else %}
 {% set shown = loaded|rejectattr('hidden')|list %}
-<form method="post" data-pick {% if saved %}data-saved="{{ saved.exercises|map(attribute='id')|list|tojson }}"{% endif %}>
+<form method="post" data-pick {{ 'data-editing' if editing }} {% if saved %}data-saved="{{ saved.exercises|map(attribute='id')|list|tojson }}"{% endif %}>
   {{ ui.csrf() }}
   {% if editing %}<div class="field"><label for="name">Name</label><input id="name" name="name" value="{{ name }}" maxlength="80" required autocomplete="off" enterkeyhint="done"></div>{% endif %}
   {% if shown %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Edit workouts{% endblock %}
+{% block head %}{% call ui.head('Edit workouts', url_for('pages.extra')) %}<a class="quiet" href="{{ url_for('pages.edit_workouts', new=1) }}">New</a>{% endcall %}{% endblock %}
+{% block content %}
+{% if workouts %}
+<ul class="rows go">
+  {% for w in workouts %}
+  <li><a href="{{ url_for('pages.edit_workouts', saved=w.id) }}"><strong>{{ w.name }}</strong><span class="muted">{{ w.exercises|map(attribute='name')|join(', ') or 'Its exercises have been deleted' }}</span></a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty"><p>No saved workouts yet.</p><a class="button" href="{{ url_for('pages.edit_workouts', new=1) }}">Make a workout</a></div>
+{% endif %}
+{% endblock %}

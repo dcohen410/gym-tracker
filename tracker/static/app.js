@@ -88,15 +88,14 @@
     pick.addEventListener("change", show);
     pick.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches(".target input")) { e.preventDefault(); e.target.blur(); } });
 
-    // Editing workouts: don't lose changes by choosing another one.
-    const others = $("[data-switch]");
-    if (others) {
+    // Editing a workout: don't lose changes by going back.
+    if ("editing" in pick.dataset) {
       let changed = false;
       ["input", "change", "pointerup", "keydown"].forEach((what) => pick.addEventListener(what, (e) => {
         if (what[0] === "p" || what[0] === "k" ? e.target.closest("[data-move]") : true) changed = true;
       }));
-      others.addEventListener("click", (e) => {
-        if (changed && e.target.closest("a") && !confirm("Leave without saving your changes to this workout?")) e.preventDefault();
+      $(".page-head a").addEventListener("click", (e) => {
+        if (changed && !confirm("Leave without saving your changes to this workout?")) e.preventDefault();
       });
     }
 

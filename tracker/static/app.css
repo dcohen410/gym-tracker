@@ -98,8 +98,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .chips legend { float: left; width: 100%; }
 .chips input, .picks input, .update input, .ranges input { position: absolute; opacity: 0; }
 .chips span { display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--surface); font-weight: 600; cursor: pointer; }
-.chips a { display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--surface); font-weight: 600; text-decoration: none; }
-.chips [aria-current], .chips input:checked + span { background: var(--action); color: var(--on-action); }
+.chips input:checked + span { background: var(--action); color: var(--on-action); }
 .picks label { position: relative; display: flex; align-items: center; gap: 14px; min-height: 56px; border-top: 1px solid var(--line); font-weight: 600; cursor: pointer; }
 .check { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--muted); border-radius: 50%; color: transparent; }
 .check .icon { width: 18px; height: 18px; stroke-width: 3; }

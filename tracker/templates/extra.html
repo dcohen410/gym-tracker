@@ -5,7 +5,7 @@
 {% macro item(address, name, about) %}<li><a href="{{ address }}"><strong>{{ name }}</strong><span class="muted">{{ about }}</span></a></li>{% endmacro %}
 <h2>Workouts</h2>
 <ul class="rows go">
-  {{ item(url_for('pages.edit_workouts'), 'Edit workouts', 'Exercises, sets and reps, all on one page') }}
+  {{ item(url_for('pages.edit_workouts'), 'Edit workouts', 'Their exercises, sets and reps') }}
   {{ item(url_for('pages.history'), 'History', 'Every workout you\'ve finished') }}
   {{ item(url_for('pages.archived'), 'Archived workouts', 'Saved workouts you\'ve put away') }}
   {{ item(url_for('pages.download'), 'Download workouts', 'A spreadsheet of everything you\'ve logged') }}

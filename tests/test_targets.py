@@ -24,7 +24,7 @@ def test_targets_that_make_no_sense(numbers):
 
 def test_editing_a_workout_on_one_page(client, db, gym):
     bench, fly, squat = (gym[n].id for n in ("Bench press", "Fly", "Squat"))
-    assert "Name" in client.get("/workouts/edit").text    # none yet, so a new one
+    assert "No saved workouts yet" in client.get("/workouts/edit").text
     client.post("/workouts/edit?new=1", data={"name": "Push", "focus": ["Chest"], "exercise": [bench, fly],
                                               f"sets-{bench}": "3", f"low-{bench}": "5", f"high-{bench}": "",
                                               f"sets-{squat}": "9"})    # not ticked, so left out
@@ -32,8 +32,10 @@ def test_editing_a_workout_on_one_page(client, db, gym):
     assert s.targets == {bench: "3 × 5", fly: ""}
 
     where = f"/workouts/edit?saved={s.id}"
+    page = client.get("/workouts/edit").text
+    assert where in page and "Bench press, Fly" in page
     page = client.get(where).text
-    assert f'name="low-{bench}" value="5"' in page and 'aria-current="page">Push' in page
+    assert f'name="low-{bench}" value="5"' in page and "Edit workout<" in page
     data = {"name": "Push day", "focus": ["Chest"], "exercise": [fly, bench], f"sets-{fly}": "3", f"low-{fly}": "x"}
     page = client.post(where, data=data).text
     assert "Fly: Use whole numbers" in page and 'value="x"' in page and 'value="Push day"' in page
