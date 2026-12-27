@@ -169,12 +169,23 @@ Claude makes in the app.
 
 ### How to connect it
 
-- **Claude on the web and phone:** add a custom connector with the address `https://gym.example.com/mcp` and press
-  Connect. Sign in to the tracker and press Allow. You can disconnect it in the app under Extra › Claude.
-- **Claude Code and other MCP tools:** put a long random token in `.env` as `MCP_TOKEN`, restart, then:
-  ```bash
-  claude mcp add --transport http gym-tracker https://gym.example.com/mcp --header "Authorization: Bearer YOUR_TOKEN"
-  ```
+1. In Claude's settings, add a custom connector with the address `https://gym.example.com/mcp` and press Connect.
+2. Sign in to the tracker and press Allow.
+
+That covers Claude on the web, your phone and your computer, and Claude Code when it's signed in to the same Claude
+account. You can disconnect it in the app under Extra › Claude.
+
+<details>
+<summary>Other AI tools, or Claude Code without that account</summary>
+
+These use a token instead. Put a long random one in `.env` as `MCP_TOKEN` and run your `docker compose … up -d` command
+again. Then give the tool the address above and the header `Authorization: Bearer YOUR_TOKEN`. In Claude Code, that's:
+
+```bash
+claude mcp add --transport http gym-tracker https://gym.example.com/mcp --header "Authorization: Bearer YOUR_TOKEN"
+```
+
+</details>
 
 ## Look after it
 
@@ -208,7 +219,7 @@ one somewhere else.
 | `TZ` | Your time zone, like `Australia/Sydney`. |
 | `SECRET_KEY` | Signs your session. Made for you in step 2. |
 | `LOGIN_USER`, `LOGIN_PASSWORD_HASH` | Your sign-in. Made for you in step 2. |
-| `MCP_TOKEN` | Optional. A token for AI tools, at least 32 characters. |
+| `MCP_TOKEN` | Optional. A token for AI tools that can't use the Claude connector, at least 32 characters. |
 | `TUNNEL_TOKEN` | Optional. For the Cloudflare tunnel. |
 
 ## Security
