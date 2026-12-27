@@ -167,7 +167,7 @@
   if (!slides) return;
   const all = $$(".slide", slides), sheet = $("[data-list]"), csrf = $("meta[name=csrf]").content;
   const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-  const last = "on:" + location.pathname, finish = $("[data-finish]");
+  const last = "on:" + location.pathname, finish = $("[data-finish]"), toSummary = $("[data-to-summary]");
   let at = 0;
 
   // Storage can be off (a private window). The page still saves, it just can't hold on to anything offline.
@@ -182,6 +182,7 @@
     $("[data-position]").textContent = `${i + 1} of ${all.length}`;
     $$("[data-go]").forEach((b, n) => (n === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
     all.forEach((s, n) => { s.inert = n !== i; });
+    if (toSummary) toSummary.classList.toggle("away", i === all.length - 1);
     store.set(last, all[i].dataset.entry);
   }
   function go(i, behavior = smooth) {
@@ -198,6 +199,35 @@
     if (e.key === "ArrowRight" && at < all.length - 1) go(at + 1);
     if (e.key === "ArrowLeft" && at > 0) go(at - 1);
   });
+
+  if (toSummary) toSummary.addEventListener("click", () => go(all.length - 1, "auto"));
+
+  // ---------- the last page: what's been logged, as it stands on this phone. Tap one to go back to it ----------
+  function summarise() {
+    if (!finish) return;
+    let did = 0, sets = 0;
+    $$("[data-sum]").forEach((row) => {
+      const slide = all[row.dataset.sum], value = (name) => $(`[data-field=${name}]`, slide)?.value.trim();
+      const radio = $("input[type=radio]:checked", slide), what = $(".did-what span", row), kg = $(".did-what b", row);
+      if (row.dataset.sum === "0") {
+        row.hidden = !(radio && value("minutes"));
+        $("strong", row).textContent = radio ? radio.value : "";
+        what.textContent = "Cardio";
+        kg.textContent = `${value("minutes")} min`;
+        return;
+      }
+      const max = value("one_rep_max"), logged = value("sets") || value("weight") || max;
+      if (logged) { did += 1; sets += Number(value("sets")) || 0; }
+      row.classList.toggle("muted", !logged);
+      what.textContent = !logged ? "Not logged" : [`${$(".tile-name", radio.parentElement).textContent} reps`,
+        value("sets") && `${value("sets")} set${value("sets") === "1" ? "" : "s"}`, max && `1 rep max ${max} kg`].filter(Boolean).join(", ");
+      kg.textContent = value("weight") ? `${value("weight")} kg` : "";
+    });
+    const of = all.length - 2;
+    $("[data-total]").textContent = `${did} of ${of} exercise${of === 1 ? "" : "s"}, ${sets} set${sets === 1 ? "" : "s"}`;
+    $("[data-left-out]").hidden = did === of;
+  }
+  $$("[data-sum]").forEach((row) => row.addEventListener("click", () => go(Number(row.dataset.sum), "auto")));
 
   $("[data-open-list]").addEventListener("click", () => sheet.showModal());
   $("[data-close]").addEventListener("click", () => sheet.close());
@@ -258,7 +288,7 @@
   const number = (text) => (text.trim() === "" ? null : Number(text.trim().replace(",", ".")));
 
   // Each exercise saves itself. What hasn't reached the server is kept on the phone and sent again.
-  const savers = all.map((slide) => {
+  const savers = all.filter((slide) => slide.dataset.save).map((slide) => {
     const key = "unsaved:" + slide.dataset.entry, sent = "saved:" + slide.dataset.entry, status = $("[data-status]", slide);
     let timer = null, sending = null;
 
@@ -313,6 +343,7 @@
     }
     function changed(wait) {
       const now = read();
+      summarise();
       if (Object.values(now).some(Number.isNaN)) {
         clearTimeout(timer);
         timer = null;
@@ -338,7 +369,6 @@
 
     slide.addEventListener("input", () => changed(600));
     slide.addEventListener("click", (e) => {
-      if (e.target.closest("[data-next]")) return go(at + 1);
       const button = e.target.closest("[data-by]");
       if (!button) return undefined;
       const box = button.closest(".stepper"), input = $("input", box);
@@ -395,6 +425,7 @@
   });
 
   const resume = all.findIndex((s) => s.dataset.entry === store.get(last));   // back to the exercise it was left on
+  summarise();
   mark(0);
   if (resume > 0) go(resume, "auto");
 })();

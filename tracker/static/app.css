@@ -85,6 +85,10 @@ button { cursor: pointer; touch-action: manipulation; }
 .logged { margin: 12px 0 28px; }
 .logged > li { padding: 14px 16px; }
 .did-what { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.summary button { width: 100%; padding: 14px 16px; border: 0; background: none; text-align: left; }
+.summary > li { padding: 0; }
+.slide .summary { flex-shrink: 0; margin-bottom: 12px; }
+.away { visibility: hidden; }
 .did-what b { margin-left: auto; font: 700 20px/1.2 var(--round); font-variant-numeric: tabular-nums; }
 .change { display: block; color: var(--muted); font-size: 15px; }
 .change.best { color: var(--ink); font-weight: 700; }
@@ -182,7 +186,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .rest .rest-done { display: block; width: 100%; min-height: 58px; padding: 6px var(--gutter) calc(env(safe-area-inset-bottom) + 8px); border-radius: 0; background: var(--blue); color: #fff; font: 800 24px/1.2 var(--round); animation: flash 1s step-end infinite; }
 .rest-done small { margin-left: 8px; font: 600 15px/1.2 system-ui, sans-serif; }
 @keyframes flash { 50% { background: var(--action); color: var(--on-action); } }
-.slide .next { position: sticky; bottom: 0; flex-shrink: 0; }
+.slide .next { position: sticky; bottom: 0; flex-shrink: 0; margin-top: auto; }
 .slides:has(+ .rest) .slide { padding-bottom: 12px; }
 .ranges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
 .ranges legend { color: var(--muted); font-weight: 400; margin-bottom: 8px; }

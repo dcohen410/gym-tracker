@@ -17,7 +17,7 @@ def test_a_note_stays_with_the_exercise(client, gym, train, db):
     client.post(f"/entries/{w.entries[0].id}", json=body)    # no note sent: it's kept
     assert client.post(f"/entries/{w.entries[0].id}", json={**body, "note": "x" * 201}).status_code == 422
     page = client.get(f"/workout/{w.id}").text
-    assert 'value="Seat 4 &lt;b&gt;"' in page and 'form="finish">Finish workout' in page
+    assert 'value="Seat 4 &lt;b&gt;"' in page and "data-finish" in page and "data-next" not in page
     client.post(f"/exercises/{gym['Fly'].id}", data={"name": "Fly", "group": ["Chest"], "note": "Seat 5"})
     assert call(client, "get_workout")["exercises"][0]["note"] == "Seat 5"
     assert call(client, "update_exercise", exercise_id=gym["Fly"].id, note="")["note"] == ""
