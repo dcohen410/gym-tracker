@@ -15,6 +15,15 @@ Your phone, your server, your data. One container, one SQLite file.
 
 </div>
 
+## Why I made it
+
+I've used a lot of different gym apps. They usually have too many features and end up being a distraction. I just
+wanted something simple to replace the good old days of a notebook, but with the stats and trends a notebook can't
+give you.
+
+**It's all vibe coded,** built with [Claude Code](https://claude.com/claude-code). It has automatic tests and I use
+it myself, but have a look through the code before you rely on it.
+
 ## What it does
 
 - **Log with big buttons.** Swipe from exercise to exercise. Pick high, medium or low reps, tap in your sets and
