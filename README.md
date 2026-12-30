@@ -11,7 +11,7 @@ Your phone, your server, your data. One container, one SQLite file.
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-1757b8)](LICENSE)
 ![Self-hosted](https://img.shields.io/badge/self--hosted-Docker-c8202f)
 
-<img src="docs/images/screens.webp" alt="Four screens: logging a bench press with its target, editing a workout's sets and reps, the weight graph, and logging in the light look">
+<img src="docs/images/screens.webp" alt="Four screens: logging a bench press with its target, editing a workout's sets and reps, progress by area, and logging in the light look">
 
 </div>
 
@@ -31,7 +31,7 @@ Feel free to fork it and make it your own, or
 
 <div align="center">
 
-<img src="docs/images/demo.webp" width="300" alt="A 20-second demo: starting a saved workout, swiping between bench press and overhead press to log them with a rest timer running, then the summary, two new bests and the weight graph">
+<img src="docs/images/demo.webp" width="300" alt="A 20-second demo: starting a saved workout, typing a new best for bench press, swiping to overhead press and tapping Same as last with a rest timer running, then the summary, the finished workout and progress by area">
 
 A workout from start to finish, with made-up numbers.
 
