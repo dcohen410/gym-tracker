@@ -50,7 +50,7 @@ def _past_day(text: str | None) -> date | None:
 
 def _exercise(e: Exercise) -> dict:
     return {"exercise_id": e.id, "name": e.name, "muscle_groups": [g.name for g in e.groups], "key_exercise": e.key,
-            "weight_increment_kg": e.increment, "note": e.note}
+            "note": e.note}
 
 
 def _workout(w: Workout) -> dict:
@@ -103,15 +103,13 @@ def list_exercises(db, args):
 
 
 def add_exercises(db, args):
-    return {"added": [_exercise(training.save_exercise(db, None, x.get("name"), x.get("muscle_groups") or [],
-                                                      x.get("weight_increment_kg")))
+    return {"added": [_exercise(training.save_exercise(db, None, x.get("name"), x.get("muscle_groups") or []))
                       for x in args["exercises"]]}
 
 
 def update_exercise(db, args):
     e = _found(db, Exercise, args["exercise_id"], "exercise")
-    training.save_exercise(db, e, args.get("name", e.name), args.get("muscle_groups", [g.name for g in e.groups]),
-                           args.get("weight_increment_kg"))
+    training.save_exercise(db, e, args.get("name", e.name), args.get("muscle_groups", [g.name for g in e.groups]))
     if "note" in args:
         training.save_note(e, args["note"])
     if "key_exercise" in args:
@@ -368,7 +366,6 @@ AREA_WORDS = f"General areas: {', '.join(AREAS)}."
 DAY = {"type": "string", "format": "date", "description": "Like 2027-03-31."}
 WORKOUT = {"type": "integer", "description": "Leave out for the workout under way."}
 KG = {"type": ["number", "null"], "description": "Kilograms, like 62.5. null clears it."}
-STEP = {"type": "number", "description": "How much each tap of + or - changes the weight in the app. Default 2.5."}
 TARGETS = {"type": "array", "maxItems": 100, "description": "The sets and reps to aim for in each exercise. Leave an "
            "exercise out to keep its target, or give null sets and reps to clear it.", "items": {
     "type": "object", "properties": {"exercise_id": ID, "sets": {"type": ["integer", "null"]},
@@ -380,15 +377,15 @@ TOOLS = {
     "list_exercises": (list_exercises, READ, _schema({"muscle_group": {"type": "string"}}),
         "The exercises, most used first, with their muscle groups. Give a muscle group to see only its exercises."),
     "add_exercises": (add_exercises, WRITE, _schema({"exercises": {"type": "array", "maxItems": 300, "items": {
-        "type": "object", "properties": {"name": {"type": "string"}, "muscle_groups": NAMES, "weight_increment_kg": STEP},
+        "type": "object", "properties": {"name": {"type": "string"}, "muscle_groups": NAMES},
         "required": ["name", "muscle_groups"], "additionalProperties": False}}}, required=("exercises",)),
         "Adds exercises, each with one or more muscle groups. Use the muscle groups from list_exercises where they fit; new ones are made as needed. All or nothing."),
     "update_exercise": (update_exercise, SAME_AGAIN, _schema({
-        "exercise_id": ID, "name": {"type": "string"}, "muscle_groups": NAMES, "weight_increment_kg": STEP,
+        "exercise_id": ID, "name": {"type": "string"}, "muscle_groups": NAMES,
         "note": {"type": "string", "description": "A short reminder shown every time it's done, like a seat height. Empty clears it."},
         "key_exercise": {"type": "boolean", "description": "Show its bests on the Records page."}},
         required=("exercise_id",)),
-        "Renames an exercise, replaces its muscle groups, sets its weight increment or note, or puts it on the Records page. Only what's given changes."),
+        "Renames an exercise, replaces its muscle groups, sets its note, or puts it on the Records page. Only what's given changes."),
     "delete_exercise": (delete_exercise, DELETE, _schema({"exercise_id": ID}, required=("exercise_id",)),
         "Takes an exercise off the list, and out of any saved workouts. Past workouts keep it. Check with the person first."),
     "list_workouts": (list_workouts, READ, _schema({

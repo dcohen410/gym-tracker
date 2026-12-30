@@ -438,33 +438,27 @@
       if (unsent) send();
     }
 
-    // Where + starts an empty weight, so there's less tapping: last time's in that range, or the best, or failing those the
-    // nearest range's. A new exercise goes by its increment: 20 kg if that's 5, 4 if it's 1.
-    const NEAREST = { high: ["high", "medium", "low"], medium: ["medium", "high", "low"], low: ["low", "medium", "high"],
-      "1rm": ["1rm", "low", "medium", "high"] };
-    const startAt = (range, step) => {
-      for (const r of NEAREST[range]) {
-        const before = ["last", "best"].map((what) => Number($(`[data-${what}="${r}"]`, slide)?.textContent))
-          .filter((kg) => kg >= 0);   // a dash isn't
-        if (before.length) return before.find((kg) => kg > 0) || step;   // it was body weight
-      }
-      return 4 * step;
-    };
+    const same = $("[data-same]", slide);
+    const lastTime = () => $(`[data-last="${chosen()}"]`, slide)?.textContent;
+    function offerLast() {
+      if (!same) return;
+      const kg = number(lastTime() || "");
+      same.hidden = kg === null || Number.isNaN(kg);   // a dash: not done in this range before
+      same.textContent = `Same as last: ${kg === 0 ? "body weight" : `${kg} kg`}`;
+    }
+    offerLast();
+    if (same) same.addEventListener("click", () => { $('[data-field="weight"]', slide).value = lastTime(); changed(600); });
 
-    slide.addEventListener("input", () => changed(600));
+    slide.addEventListener("input", () => { offerLast(); changed(600); });
+    // So typing replaces what's there. Waits a moment, as the tap itself would undo it.
+    inputs.forEach((i) => i.addEventListener("focus", () => setTimeout(() => i.select())));
     slide.addEventListener("click", (e) => {
       const button = e.target.closest("[data-by]");
-      if (!button) return undefined;
-      const box = button.closest(".stepper"), input = $("input", box);
-      const step = Number(box.dataset.step), by = Number(button.dataset.by), now = number(input.value);
-      const weight = input.dataset.field === "weight";
-      let next;
-      if (now === null || Number.isNaN(now)) {
-        if (by < 0 && !weight) return undefined;
-        next = by < 0 ? 0 : input.dataset.field === "minutes" ? 10 : startAt(weight ? chosen() : "1rm", step);
-      } else next = Math.round((now + by * step) * 100) / 100;
-      input.value = next > 0 || (weight && next === 0) ? next : "";
-      return changed(600);
+      if (!button) return;
+      const input = $("input", button.parentElement), by = Number(button.dataset.by), now = number(input.value);
+      const next = now ? now + by : by > 0 ? 10 : 0;
+      input.value = next > 0 ? next : "";
+      changed(600);
     });
     slide.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("[data-field]")) e.target.blur(); });
 
@@ -490,7 +484,7 @@
   async function refresh(back) {
     if (back) await sendWaiting();
     const shown = (root) => $$(".slide[data-save]", root).map((slide) => [slide.dataset.entry, $("input[type=radio]:checked", slide)?.value,
-      ...$$("h1, .aim", slide).map((el) => el.textContent), ...$$(".stepper", slide).map((el) => el.dataset.step),
+      ...$$("h1, .aim", slide).map((el) => el.textContent),
       ...$$("[data-field]", slide).map((i) => number(i.value) || i.value)].join()).join(" ");
     const settled = () => !savers.some((s) => s.waiting() || s.bad()) && shown(document);
     const before = settled(), sent = all.map((s) => "saved:" + s.dataset.entry).map((k) => [k, store.get(k)]);

@@ -31,9 +31,8 @@ def test_the_whole_app_through_mcp(client):
         {"name": "Fly", "muscle_groups": ["Chest"]}])["added"]
     bench, squat, fly = (e["exercise_id"] for e in added)
     assert [e["name"] for e in call(client, "list_exercises", muscle_group="chest")["exercises"]] == ["Bench press", "Fly"]
-    call(client, "update_exercise", exercise_id=bench, weight_increment_kg=5)
     bench_now = call(client, "update_exercise", exercise_id=bench, name="Barbell bench", key_exercise=True)
-    assert bench_now["weight_increment_kg"] == 5
+    assert bench_now["name"] == "Barbell bench" and bench_now["key_exercise"] is True
 
     w = call(client, "start_workout", exercise_ids=[bench], focus=["chest"], date="2026-01-05")
     assert w["focus"] == "Chest" and w["date"] == "2026-01-05"

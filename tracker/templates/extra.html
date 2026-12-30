@@ -13,7 +13,6 @@
 <h2>Exercises</h2>
 <ul class="rows go">
   {{ item(url_for('pages.exercises'), 'Exercises', 'Add, change or delete them') }}
-  {{ item(url_for('pages.increments'), 'Bulk increment update', 'How much + and − change the weight') }}
 </ul>
 <h2 id="appearance">Appearance</h2>
 <form method="post" action="{{ url_for('pages.appearance') }}" class="looks" role="group" aria-labelledby="appearance">

@@ -1,13 +1,9 @@
 {% extends "base.html" %}
 {% block title %}{{ workout.title }}{% endblock %}
 {% block body_class %}working{% endblock %}
-{% macro stepper(id, field, label, value, step, mode, hint='', empty='0') %}
-    <div class="stepper" data-step="{{ step }}">
+{% macro weight(id, field, label, value, hint='', empty='0') %}
       <label for="{{ field }}-{{ id }}">{{ label }}{% if hint %} <small class="muted">{{ hint }}</small>{% endif %}</label>
-      <button type="button" data-by="-1" aria-label="Less: {{ label|lower }}">−</button>
-      <input id="{{ field }}-{{ id }}" data-field="{{ field }}" inputmode="{{ mode }}" autocomplete="off" enterkeyhint="done" value="{{ value|kg }}" placeholder="{{ empty }}">
-      <button type="button" data-by="1" aria-label="More: {{ label|lower }}">+</button>
-    </div>
+      <input id="{{ field }}-{{ id }}" data-field="{{ field }}" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="{{ value|kg }}" placeholder="{{ empty }}">
 {% endmacro %}
 {% block page %}
 {% set leave = url_for('pages.past_workout', workout_id=workout.id) if workout.finished else url_for('pages.home') %}
@@ -25,7 +21,12 @@
       <legend>Optional</legend>
       {% for c in CARDIO %}<label><input type="radio" name="cardio" value="{{ c }}" {{ 'checked' if workout.cardio == c }}><span>{{ c }}</span></label>{% endfor %}
     </fieldset>
-    {{ stepper('cardio', 'minutes', 'Time, minutes', workout.cardio_minutes, 5, 'numeric') }}
+    <div class="amount stepper">
+      <label for="minutes-cardio">Time, minutes</label>
+      <button type="button" data-by="-5" aria-label="5 minutes less">−</button>
+      <input id="minutes-cardio" data-field="minutes" inputmode="numeric" autocomplete="off" enterkeyhint="done" value="{{ workout.cardio_minutes|kg }}" placeholder="0">
+      <button type="button" data-by="5" aria-label="5 minutes more">+</button>
+    </div>
     <p class="saving" data-status role="status"></p>
   </section>
   {% for e in workout.entries %}
@@ -46,10 +47,12 @@
 
     <details class="one-rep" {{ 'open' if e.one_rep_max }}>
       <summary>1 rep max <span class="muted">Best <span data-best="1rm">{{ best.get('1rm')|kg or '–' }}</span> kg</span>{{ ui.icon('down') }}</summary>
-      {{ stepper(e.id, 'one_rep_max', '1 rep max, kg', e.one_rep_max, e.exercise.increment, 'decimal') }}
+      <div class="amount">{{ weight(e.id, 'one_rep_max', '1 rep max, kg', e.one_rep_max) }}</div>
     </details>
 
-    {{ stepper(e.id, 'weight', 'Max weight, kg', e.weight, e.exercise.increment, 'decimal', '0 is body weight', '–') }}
+    <div class="amount">{{ weight(e.id, 'weight', 'Max weight, kg', e.weight, '0 is body weight', '–') }}
+      <button type="button" class="same" data-same hidden></button>
+    </div>
 
     <p class="saving" data-status role="status"></p>
   </section>

@@ -39,8 +39,8 @@ A workout from start to finish, with made-up numbers.
 
 ## What it does
 
-- **Log with big buttons.** Pick high (13+), medium (6–12) or low (1–5) reps, tap in your top weight (0 for body weight),
-  and swipe to the next exercise. Pull down to jump to any of them.
+- **Log with big buttons.** Pick high (13+), medium (6–12) or low (1–5) reps, type your top weight (0 for body weight)
+  or tap **Same as last**, and swipe to the next exercise. Pull down to jump to any of them.
 - **Know what to beat.** Your best and last time's weight sit right on the button for each rep range.
 - **Rest timer.** Two preset rests that you choose. The bar flashes when time's up, and your phone can show an alert
   if it's locked or you're in another app.

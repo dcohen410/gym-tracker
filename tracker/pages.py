@@ -38,13 +38,6 @@ def _exercise_ids() -> list[int]:
     return request.form.getlist("exercise", type=int)
 
 
-def _kilograms(text: str) -> float:
-    try:
-        return float(text.strip().replace(",", "."))
-    except ValueError:
-        raise Problem("Use a number for the weight increment, like 2.5.") from None
-
-
 # ---------- working out ----------
 
 @bp.get("/")
@@ -465,15 +458,12 @@ def exercise(exercise_id):
     db = get_db()
     exercise = _get(Exercise, exercise_id) if exercise_id else None
     form = {"name": exercise.name if exercise else "", "groups": [g.name for g in exercise.groups] if exercise else [],
-            "new_groups": "", "note": exercise.note if exercise else "",
-            "increment": f"{exercise.increment if exercise else 2.5:g}"}
+            "new_groups": "", "note": exercise.note if exercise else ""}
     if request.method == "POST":
         form = {"name": request.form.get("name", ""), "groups": request.form.getlist("group"),
-                "new_groups": request.form.get("new_groups", ""), "note": request.form.get("note", ""),
-                "increment": request.form.get("increment", "2.5")}
+                "new_groups": request.form.get("new_groups", ""), "note": request.form.get("note", "")}
         try:
-            saved = training.save_exercise(db, exercise, form["name"], form["groups"] + form["new_groups"].split(","),
-                                           _kilograms(form["increment"]))
+            saved = training.save_exercise(db, exercise, form["name"], form["groups"] + form["new_groups"].split(","))
             training.save_note(saved, form["note"])
             db.commit()
             flash(f"{saved.name} saved.")
@@ -483,30 +473,6 @@ def exercise(exercise_id):
             flash(str(e), "bad")
     return render_template("exercise.html", exercise=exercise, form=form, choices=training.group_choices(db),
                            chosen={g.casefold() for g in form["groups"]}, used=training.saved_with(db, exercise) if exercise else [])
-
-
-@bp.route("/exercises/increments", methods=["GET", "POST"])
-def increments():
-    """Every exercise's weight increment on one page. Nothing is saved unless they're all right."""
-    db = get_db()
-    everything = sorted((e for e, _ in training.exercises(db)), key=lambda e: e.name.casefold())
-    typed = {e.id: request.form.get(f"increment-{e.id}", f"{e.increment:g}") for e in everything}
-    wrong = {}
-    if request.method == "POST":
-        for e in everything:
-            if typed[e.id] == f"{e.increment:g}":
-                continue
-            try:
-                e.increment = training.increment_kg(_kilograms(typed[e.id]))
-            except Problem as problem:
-                wrong[e.id] = str(problem)
-        if not wrong:
-            db.commit()
-            flash("Weight increments saved.")
-            return redirect(url_for("pages.increments"))
-        db.rollback()
-        flash("Nothing was saved. Fix the ones marked below and save again.", "bad")
-    return render_template("increments.html", exercises=everything, typed=typed, wrong=wrong)
 
 
 @bp.post("/exercises/<int:exercise_id>/delete")

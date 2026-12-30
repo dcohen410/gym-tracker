@@ -63,12 +63,6 @@ def _name(text, what: str, limit: int) -> str:
     return text
 
 
-def increment_kg(value) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0.25 <= value <= 50:
-        raise Problem("The weight increment must be from 0.25 to 50 kg.")
-    return round(value, 2)
-
-
 def save_note(exercise: Exercise, text) -> None:
     text = " ".join(str(text or "").split())
     if len(text) > 200:
@@ -76,16 +70,14 @@ def save_note(exercise: Exercise, text) -> None:
     exercise.note = text
 
 
-def save_exercise(db, exercise: Exercise | None, name, group_names, increment=None) -> Exercise:
-    """Adds an exercise, or changes one. Muscle groups that don't exist yet are made. No increment leaves it as it is."""
+def save_exercise(db, exercise: Exercise | None, name, group_names) -> Exercise:
+    """Adds an exercise, or changes one. Muscle groups that don't exist yet are made."""
     name = _name(name, "exercise", 80)
     wanted = {n.casefold(): n for n in (_name(g, "muscle group", 40) for g in group_names if str(g).strip())}
     if not wanted:
         raise Problem(f"Choose at least one muscle group for {name}.")
     if any("," in n for n in wanted.values()):
         raise Problem("Muscle group names can't have a comma in them.")
-    if increment is not None:
-        increment = increment_kg(increment)
     same = db.scalar(select(Exercise).where(Exercise.name == name))
     if same and same is not exercise:
         if exercise or not same.hidden:
@@ -95,8 +87,6 @@ def save_exercise(db, exercise: Exercise | None, name, group_names, increment=No
         exercise = Exercise()
         db.add(exercise)
     exercise.name, exercise.hidden = name, False
-    if increment is not None:
-        exercise.increment = increment
     known = {g.name.casefold(): g for g in db.scalars(select(MuscleGroup))}
     standard = {m.casefold(): m for m in MUSCLES}
     exercise.groups = [known.get(k) or MuscleGroup(name=standard.get(k, n)) for k, n in wanted.items()]

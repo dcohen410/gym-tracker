@@ -41,7 +41,7 @@ class Exercise(Base):
     name: Mapped[str] = mapped_column(String(80, collation="NOCASE"), unique=True)
     key: Mapped[bool] = mapped_column(Boolean, default=False)       # shown on the Records page
     hidden: Mapped[bool] = mapped_column(Boolean, default=False)    # deleted, but past workouts use it
-    increment: Mapped[float] = mapped_column(Float, default=2.5, server_default="2.5")   # kg for each + or - tap
+    increment: Mapped[float] = mapped_column(Float, default=2.5, server_default="2.5")   # not used now; kept so what was set isn't lost
     note: Mapped[str] = mapped_column(String(200), default="", server_default="")   # "Seat 4", shown in every workout
     groups: Mapped[list[MuscleGroup]] = relationship(secondary=exercise_groups, order_by=MuscleGroup.name)
 

@@ -9,8 +9,6 @@
     {% for g in choices %}<label><input type="checkbox" name="group" value="{{ g }}" {{ 'checked' if g|lower in chosen }}><span>{{ g }}</span></label>{% endfor %}
   </fieldset>
   <div class="field"><label for="new_groups">Another muscle group (optional)</label><input id="new_groups" name="new_groups" value="{{ form.new_groups }}" autocomplete="off"></div>
-  <div class="field"><label for="increment">Weight increment, kg</label><input id="increment" name="increment" value="{{ form.increment }}" inputmode="decimal" required autocomplete="off" aria-describedby="increment-help">
-    <p class="muted" id="increment-help">How much each tap of + or − changes the weight.</p></div>
   <div class="field"><label for="note">Note (optional)</label><input id="note" name="note" value="{{ form.note }}" maxlength="200" autocomplete="off" aria-describedby="note-help">
     <p class="muted" id="note-help">Shown each time you do it, like "Seat 4, narrow grip".</p></div>
   <button class="button">Save exercise</button>
